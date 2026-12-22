@@ -2,10 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Check,
-  CreditCard,
   Flame,
   ImageOff,
-  LayoutGrid,
   MessageCircle,
   RefreshCw,
   Search,
@@ -151,9 +149,7 @@ const HomeProductCard: React.FC<HomeProductCardProps> = React.memo(
               {!isStoreActive ? (
                 <span>Fechado</span>
               ) : !purchasable ? (
-                <span>
-                  {status === 'out_of_stock' ? 'Esgotado' : 'Indisp.'}
-                </span>
+                <span>Esgotado</span>
               ) : stockLimitReached ? (
                 <span>Máx.</span>
               ) : justAdded ? (
@@ -214,6 +210,10 @@ export const HomePage: React.FC = () => {
   const featuredProducts = useMemo(() => getFeaturedProducts(products), [products]);
   const promotionalProducts = useMemo(() => getPromotionalProducts(products), [products]);
   const newProducts = useMemo(() => getNewProducts(products), [products]);
+  const visibleCategories = useMemo(
+    () => categories.filter((cat) => cat.count > 0),
+    [categories]
+  );
 
   const isFiltering = debouncedSearchQuery.trim().length > 0 || selectedCategory !== 'all';
 
@@ -349,19 +349,9 @@ export const HomePage: React.FC = () => {
       <nav
         aria-label="Atalhos rápidos da loja"
         className={`flex items-center gap-2.5 overflow-x-auto pb-0.5 -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:grid ${
-          whatsappDirectUrl ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+          whatsappDirectUrl ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
         } sm:gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
       >
-        <Link
-          to="/categorias"
-          className="flex min-h-[48px] shrink-0 items-center gap-2.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3.5 py-2 shadow-[var(--shadow-card)] hover:border-[var(--brand-orange)] transition-colors whitespace-nowrap"
-        >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF7ED] text-[var(--brand-orange-text)]">
-            <LayoutGrid className="h-4 w-4" />
-          </span>
-          <span className="font-display text-xs sm:text-sm font-bold text-[var(--text-primary)]">Categorias</span>
-        </Link>
-
         <button
           type="button"
           onClick={() => handleToggleShortcutTab('promos')}
@@ -415,30 +405,23 @@ export const HomePage: React.FC = () => {
       {/* 4. Faixa de benefícios compacta */}
       <div
         aria-label="Benefícios Bercali Store"
-        className="flex items-center justify-around sm:justify-start sm:gap-6 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3.5 py-2 text-xs text-[var(--text-primary)] whitespace-nowrap"
+        className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-3.5 py-2 text-xs text-[var(--text-primary)] text-center sm:text-left"
       >
-        <div className="inline-flex items-center gap-1.5 shrink-0">
+        <div className="inline-flex items-center gap-1.5">
           <Truck className="h-3.5 w-3.5 text-[var(--brand-orange-text)] shrink-0" aria-hidden="true" />
-          <span>Entrega rápida</span>
-        </div>
-        <span aria-hidden="true" className="text-[var(--border-input)]">
-          ·
-        </span>
-        <div className="inline-flex items-center gap-1.5 shrink-0">
-          <ShieldCheck className="h-3.5 w-3.5 text-[var(--status-available)] shrink-0" aria-hidden="true" />
-          <span>Pagamento seguro</span>
+          <span>Entrega em Luanda e Bengo</span>
         </div>
         <span aria-hidden="true" className="hidden sm:inline text-[var(--border-input)]">
           ·
         </span>
-        <div className="hidden sm:inline-flex items-center gap-1.5 shrink-0 text-[var(--text-secondary)]">
-          <CreditCard className="h-3.5 w-3.5 text-[var(--brand-orange-text)] shrink-0" aria-hidden="true" />
-          <span>Multicaixa Express e pagamento na entrega</span>
+        <div className="inline-flex items-center gap-1.5">
+          <ShieldCheck className="h-3.5 w-3.5 text-[var(--status-available)] shrink-0" aria-hidden="true" />
+          <span>Pagamento na entrega ou Multicaixa Express</span>
         </div>
       </div>
 
       {/* 5. Chips de filtro em scroll horizontal (Todas + categorias existentes) */}
-      {(categories.length > 0 || (!loading && !error)) && (
+      {(visibleCategories.length > 0 || (!loading && !error)) && (
         <div
           role="group"
           aria-label="Filtrar por categoria"
@@ -468,7 +451,7 @@ export const HomePage: React.FC = () => {
             )}
           </button>
 
-          {categories.map((cat) => {
+          {visibleCategories.map((cat) => {
             const isActive = normalizedSelectedCategory === cat.slug;
             return (
               <button
