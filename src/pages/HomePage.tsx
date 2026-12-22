@@ -4,7 +4,6 @@ import {
   Check,
   Flame,
   ImageOff,
-  MessageCircle,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -26,7 +25,6 @@ import {
   getNewProducts,
   getPromotionalProducts,
 } from '../utils/catalog';
-import { buildWhatsAppContactMessage, buildWhatsAppUrl } from '../utils/checkout';
 import {
   calculateDiscountPercent,
   formatKz,
@@ -35,7 +33,7 @@ import {
   isProductPurchasable,
   slugifyCategory,
 } from '../utils/format';
-import { trackMetaContact, trackMetaSearch } from '../utils/metaPixel';
+import { trackMetaSearch } from '../utils/metaPixel';
 import { PUBLIC_MESSAGES } from '../utils/publicMessages';
 
 type CatalogTab = 'all' | 'new' | 'promos';
@@ -179,8 +177,6 @@ export const HomePage: React.FC = () => {
     isStoreActive,
     loading,
     error,
-    whatsappNumber,
-    hasWhatsApp,
     refreshCatalog,
   } = useCatalog();
   const [searchQuery, setSearchQuery] = useState('');
@@ -262,12 +258,6 @@ export const HomePage: React.FC = () => {
   };
 
   const brandName = storeSettings.brandName || STORE_CONFIG.brandName;
-  const whatsappDirectUrl = hasWhatsApp
-    ? buildWhatsAppUrl(
-        whatsappNumber,
-        buildWhatsAppContactMessage(brandName, storeSettings.whatsappMessageTemplate)
-      )
-    : '';
 
   const heroConfig = storeSettings.heroConfig;
   const customHeroBannerUrl =
@@ -348,9 +338,7 @@ export const HomePage: React.FC = () => {
       {/* 3. Atalhos em cartões pequenos numa linha com scroll horizontal */}
       <nav
         aria-label="Atalhos rápidos da loja"
-        className={`flex items-center gap-2.5 overflow-x-auto pb-0.5 -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:grid ${
-          whatsappDirectUrl ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-        } sm:gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
+        className="flex items-center gap-2.5 overflow-x-auto pb-0.5 -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <button
           type="button"
@@ -383,23 +371,6 @@ export const HomePage: React.FC = () => {
           </span>
           <span className="font-display text-xs sm:text-sm font-bold">Novidades</span>
         </button>
-
-        {whatsappDirectUrl && (
-          <a
-            href={whatsappDirectUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => {
-              trackMetaContact('Atalho Início WhatsApp');
-            }}
-            className="flex min-h-[48px] shrink-0 items-center gap-2.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-3.5 py-2 shadow-[var(--shadow-card)] hover:border-[var(--status-available)] transition-colors whitespace-nowrap"
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F0FDF4] text-[var(--status-available)]">
-              <MessageCircle className="h-4 w-4" />
-            </span>
-            <span className="font-display text-xs sm:text-sm font-bold text-[var(--text-primary)]">WhatsApp</span>
-          </a>
-        )}
       </nav>
 
       {/* 4. Faixa de benefícios compacta */}
