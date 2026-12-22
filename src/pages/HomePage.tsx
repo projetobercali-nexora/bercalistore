@@ -7,7 +7,6 @@ import {
   ImageOff,
   LayoutGrid,
   MessageCircle,
-  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -116,14 +115,14 @@ const HomeProductCard: React.FC<HomeProductCardProps> = React.memo(
             </Link>
           </h3>
 
-          <div className="mt-2.5 flex items-end justify-between gap-2">
-            <div className="min-w-0 flex flex-col">
+          <div className="mt-2.5 flex flex-col gap-2">
+            <div className="flex flex-col gap-0.5">
               {discountPct !== null && typeof product.oldPrice === 'number' && (
-                <span className="font-display text-[11px] font-medium text-[var(--text-secondary)] line-through tabular-nums truncate">
+                <span className="font-display text-[11px] font-medium text-[var(--text-secondary)] line-through tabular-nums whitespace-nowrap">
                   {formatKz(product.oldPrice)}
                 </span>
               )}
-              <span className="font-display text-[15px] sm:text-lg font-extrabold text-[var(--text-primary)] leading-tight tabular-nums truncate">
+              <span className="font-display text-[14px] sm:text-lg font-extrabold text-[var(--text-primary)] leading-tight tabular-nums whitespace-nowrap">
                 {formatKz(product.price)}
               </span>
             </div>
@@ -141,7 +140,7 @@ const HomeProductCard: React.FC<HomeProductCardProps> = React.memo(
                   ? `Limite de stock atingido no carrinho para ${product.name}`
                   : `Adicionar ${product.name} ao carrinho`
               }
-              className={`inline-flex h-10 min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-xl px-2.5 sm:px-3 font-display text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all ${
+              className={`inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl px-3 font-display text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all ${
                 !canAddNow || stockLimitReached
                   ? 'bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-not-allowed'
                   : justAdded
@@ -150,23 +149,22 @@ const HomeProductCard: React.FC<HomeProductCardProps> = React.memo(
               }`}
             >
               {!isStoreActive ? (
-                <span className="text-[10px]">Fechado</span>
+                <span>Fechado</span>
               ) : !purchasable ? (
-                <span className="text-[10px]">
+                <span>
                   {status === 'out_of_stock' ? 'Esgotado' : 'Indisp.'}
                 </span>
               ) : stockLimitReached ? (
-                <span className="text-[10px]">Máx.</span>
+                <span>Máx.</span>
               ) : justAdded ? (
                 <>
                   <Check className="h-4 w-4 shrink-0" />
-                  <span className="hidden sm:inline">Adicionado</span>
+                  <span>Adicionado</span>
                 </>
               ) : (
                 <>
                   <ShoppingBag className="h-4 w-4 shrink-0" />
-                  <Plus className="h-3.5 w-3.5 -ml-0.5 shrink-0 sm:hidden" />
-                  <span className="hidden sm:inline">Adicionar</span>
+                  <span>Adicionar</span>
                 </>
               )}
             </button>

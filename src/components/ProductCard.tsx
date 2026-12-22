@@ -115,15 +115,15 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product, pr
         </h3>
 
         {/* Preço em Kz */}
-        <div className="mt-auto pt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="font-display text-base sm:text-lg font-extrabold text-[var(--text-primary)] tabular-nums">
-            {formatKz(product.price)}
-          </span>
+        <div className="mt-auto pt-3 flex flex-col gap-0.5">
           {discountPct !== null && typeof product.oldPrice === 'number' && (
-            <span className="font-display text-xs font-semibold text-[var(--text-secondary)] line-through tabular-nums">
+            <span className="font-display text-xs font-semibold text-[var(--text-secondary)] line-through tabular-nums whitespace-nowrap">
               {formatKz(product.oldPrice)}
             </span>
           )}
+          <span className="font-display text-[15px] sm:text-lg font-extrabold text-[var(--text-primary)] leading-tight tabular-nums whitespace-nowrap">
+            {formatKz(product.price)}
+          </span>
         </div>
 
         {/* Ações: Adicionar ao carrinho + Ver detalhes */}
