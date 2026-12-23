@@ -2,19 +2,25 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { CategoryList } from '../components/CategoryList';
+import { ImageSearchControl } from '../components/ImageSearchControl';
+import { ImageSearchResultsBanner } from '../components/ImageSearchResultsBanner';
 import { ProductGrid } from '../components/ProductGrid';
 import { SearchBar } from '../components/SearchBar';
 import { SpeedLinesDivider } from '../components/SpeedLinesDivider';
+import { STORE_CONFIG } from '../config/store';
 import { useCatalog } from '../context/CatalogContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useImageSearch } from '../hooks/useImageSearch';
 import { filterProducts } from '../utils/catalog';
 import { trackMetaSearch } from '../utils/metaPixel';
 import { PUBLIC_MESSAGES } from '../utils/publicMessages';
 
 export const CatalogPage: React.FC = () => {
-  const { products, categories, loading, error, refreshCatalog } = useCatalog();
+  const { products, categories, storeSettings, whatsappNumber, hasWhatsApp, loading, error, refreshCatalog } = useCatalog();
   const [searchParams, setSearchParams] = useSearchParams();
   const lastTrackedQueryRef = useRef<string>('');
+  const openImagePickerRef = useRef<(() => void) | null>(null);
+  const imageSearch = useImageSearch(products);
 
   const urlQuery = searchParams.get('q') ?? '';
   const [searchInput, setSearchInput] = useState(urlQuery);
@@ -74,7 +80,17 @@ export const CatalogPage: React.FC = () => {
     [products, debouncedQuery, selectedCategory, onlyAvailable, onlyPromos]
   );
 
+  const isImageSearchActive = imageSearch.isActive;
+  const displayedProducts = isImageSearchActive
+    ? imageSearch.status === 'done'
+      ? imageSearch.matchedProducts
+      : []
+    : filteredProducts;
+
   const updateParam = (key: string, value: string | null) => {
+    if (isImageSearchActive) {
+      imageSearch.clearImageSearch();
+    }
     const next = new URLSearchParams(searchParams);
     next.delete('foco');
     if (!value || value === 'all' || value === '0') {
@@ -87,6 +103,7 @@ export const CatalogPage: React.FC = () => {
 
   const resetAllFilters = () => {
     setSearchInput('');
+    imageSearch.clearImageSearch();
     setSearchParams({}, { replace: true });
   };
 
@@ -94,7 +111,9 @@ export const CatalogPage: React.FC = () => {
     debouncedQuery.trim().length > 0 ||
     selectedCategory !== 'all' ||
     onlyAvailable ||
-    onlyPromos;
+    onlyPromos ||
+    isImageSearchActive;
+  const brandName = storeSettings.brandName || STORE_CONFIG.brandName;
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
@@ -129,12 +148,39 @@ export const CatalogPage: React.FC = () => {
         <SearchBar
           value={searchInput}
           onChange={(val) => {
+            if (isImageSearchActive) {
+              imageSearch.clearImageSearch();
+            }
             setSearchInput(val);
             if (!val.trim()) {
               updateParam('q', null);
             }
           }}
           autoFocus={shouldFocusSearch}
+          trailingSlot={
+            <ImageSearchControl
+              onSelectFile={(file) => {
+                setSearchInput('');
+                setSearchParams({}, { replace: true });
+                void imageSearch.searchByFile(file);
+              }}
+              disabled={loading || products.length === 0}
+              isBusy={imageSearch.isBusy}
+              openTriggerRef={openImagePickerRef}
+            />
+          }
+        />
+
+        <ImageSearchResultsBanner
+          status={imageSearch.status}
+          previewUrl={imageSearch.previewUrl}
+          matchedCount={imageSearch.matchedProducts.length}
+          errorMessage={imageSearch.errorMessage}
+          whatsappNumber={whatsappNumber}
+          hasWhatsApp={hasWhatsApp}
+          brandName={brandName}
+          onClear={imageSearch.clearImageSearch}
+          onRetryPick={() => openImagePickerRef.current?.()}
         />
 
         <CategoryList
@@ -173,11 +219,11 @@ export const CatalogPage: React.FC = () => {
             </button>
           </div>
 
-          {!loading && !(error && products.length === 0) && (
+          {!loading && !(error && products.length === 0) && !isImageSearchActive && (
             <div className="flex items-center gap-3 text-xs text-[var(--text-secondary)]">
               <span className="tabular-nums">
-                {filteredProducts.length}{' '}
-                {filteredProducts.length === 1 ? 'produto' : 'produtos'}
+                {displayedProducts.length}{' '}
+                {displayedProducts.length === 1 ? 'produto' : 'produtos'}
               </span>
               {hasAnyFilter && (
                 <button
@@ -193,32 +239,34 @@ export const CatalogPage: React.FC = () => {
         </div>
       </div>
 
-      <ProductGrid
-        products={filteredProducts}
-        loading={loading}
-        error={error}
-        emptyTitle={
-          debouncedQuery.trim().length > 0 || onlyAvailable
-            ? 'Nenhum produto encontrado'
-            : selectedCategory !== 'all'
-            ? 'Sem produtos nesta categoria'
-            : onlyPromos
-            ? 'Sem promoções de momento'
-            : 'Sem produtos disponíveis de momento'
-        }
-        emptyDescription={
-          debouncedQuery.trim().length > 0 || onlyAvailable
-            ? PUBLIC_MESSAGES.emptySearch
-            : selectedCategory !== 'all'
-            ? PUBLIC_MESSAGES.emptyCategory
-            : onlyPromos
-            ? PUBLIC_MESSAGES.emptyPromotions
-            : PUBLIC_MESSAGES.emptyCatalog
-        }
-        onResetFilters={hasAnyFilter ? resetAllFilters : undefined}
-        onRefresh={!hasAnyFilter ? () => void refreshCatalog() : undefined}
-        onRetry={() => void refreshCatalog()}
-      />
+      {isImageSearchActive && !imageSearch.isBusy && displayedProducts.length === 0 ? null : (
+        <ProductGrid
+          products={displayedProducts}
+          loading={loading || imageSearch.isBusy}
+          error={isImageSearchActive ? null : error}
+          emptyTitle={
+            debouncedQuery.trim().length > 0 || onlyAvailable
+              ? 'Nenhum produto encontrado'
+              : selectedCategory !== 'all'
+              ? 'Sem produtos nesta categoria'
+              : onlyPromos
+              ? 'Sem promoções de momento'
+              : 'Sem produtos disponíveis de momento'
+          }
+          emptyDescription={
+            debouncedQuery.trim().length > 0 || onlyAvailable
+              ? PUBLIC_MESSAGES.emptySearch
+              : selectedCategory !== 'all'
+              ? PUBLIC_MESSAGES.emptyCategory
+              : onlyPromos
+              ? PUBLIC_MESSAGES.emptyPromotions
+              : PUBLIC_MESSAGES.emptyCatalog
+          }
+          onResetFilters={hasAnyFilter ? resetAllFilters : undefined}
+          onRefresh={!hasAnyFilter ? () => void refreshCatalog() : undefined}
+          onRetry={() => void refreshCatalog()}
+        />
+      )}
     </div>
   );
 };

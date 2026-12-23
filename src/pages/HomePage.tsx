@@ -13,11 +13,14 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { ImageSearchControl } from '../components/ImageSearchControl';
+import { ImageSearchResultsBanner } from '../components/ImageSearchResultsBanner';
 import { ProductGrid } from '../components/ProductGrid';
 import { STORE_CONFIG } from '../config/store';
 import { useCartActions, useProductCartQuantity } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { useImageSearch } from '../hooks/useImageSearch';
 import type { Product } from '../types/store';
 import {
   buildWhatsAppQuoteMessage,
@@ -196,6 +199,8 @@ export const HomePage: React.FC = () => {
   const [recentIds, setRecentIds] = useState<string[]>(() => readRecentlyViewedProductIds());
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const lastTrackedSearchRef = useRef<string>('');
+  const openImagePickerRef = useRef<(() => void) | null>(null);
+  const imageSearch = useImageSearch(products);
 
   useEffect(() => {
     setRecentIds(readRecentlyViewedProductIds());
@@ -237,19 +242,22 @@ export const HomePage: React.FC = () => {
     return products;
   }, [activeTab, isFiltering, newProducts, products, promotionalProducts]);
 
-  const displayedCatalogProducts = useMemo(
-    () =>
-      filterProducts(baseTabProducts, {
-        query: debouncedSearchQuery,
-        category: selectedCategory,
-      }),
-    [baseTabProducts, debouncedSearchQuery, selectedCategory]
-  );
+  const isImageSearchActive = imageSearch.isActive;
+  const displayedCatalogProducts = useMemo(() => {
+    if (isImageSearchActive) {
+      return imageSearch.status === 'done' ? imageSearch.matchedProducts : [];
+    }
+    return filterProducts(baseTabProducts, {
+      query: debouncedSearchQuery,
+      category: selectedCategory,
+    });
+  }, [baseTabProducts, debouncedSearchQuery, imageSearch.matchedProducts, imageSearch.status, isImageSearchActive, selectedCategory]);
 
   const handleResetFilters = () => {
     setSearchQuery('');
     setSelectedCategory('all');
     setActiveTab('all');
+    imageSearch.clearImageSearch();
   };
 
   const scrollToCatalog = () => {
@@ -280,6 +288,9 @@ export const HomePage: React.FC = () => {
   };
 
   const handleSelectCategoryChip = (categorySlugOrAll: string) => {
+    if (isImageSearchActive) {
+      imageSearch.clearImageSearch();
+    }
     setSelectedCategory(categorySlugOrAll);
     if (categorySlugOrAll === 'all') {
       setActiveTab('all');
@@ -298,7 +309,7 @@ export const HomePage: React.FC = () => {
   const normalizedSelectedCategory =
     selectedCategory === 'all' || !selectedCategory ? 'all' : slugifyCategory(selectedCategory);
 
-  const hasActiveShortcutOrFilter = isFiltering || activeTab !== 'all';
+  const hasActiveShortcutOrFilter = isFiltering || activeTab !== 'all' || isImageSearchActive;
 
   return (
     <div className="mx-auto max-w-7xl px-3.5 sm:px-6 lg:px-8 pt-3 pb-8 sm:pt-5 sm:pb-12 space-y-3 sm:space-y-4">
@@ -310,6 +321,9 @@ export const HomePage: React.FC = () => {
         onSubmit={(e) => {
           e.preventDefault();
           const trimmed = searchQuery.trim();
+          if (isImageSearchActive && trimmed) {
+            imageSearch.clearImageSearch();
+          }
           if (trimmed && lastTrackedSearchRef.current !== trimmed) {
             lastTrackedSearchRef.current = trimmed;
             trackMetaSearch(trimmed);
@@ -328,10 +342,15 @@ export const HomePage: React.FC = () => {
           id="bercali-main-search"
           type="search"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e) => {
+            if (isImageSearchActive) {
+              imageSearch.clearImageSearch();
+            }
+            setSearchQuery(e.target.value);
+          }}
           placeholder="O que procuras hoje?"
           autoComplete="off"
-          className="min-h-[48px] w-full flex-1 bg-transparent py-2.5 pr-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+          className="min-h-[48px] w-full min-w-0 flex-1 bg-transparent py-2.5 pr-1 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
         />
         {searchQuery.trim().length > 0 && (
           <button
@@ -343,13 +362,37 @@ export const HomePage: React.FC = () => {
             <X className="h-4 w-4" />
           </button>
         )}
+        <ImageSearchControl
+          onSelectFile={(file) => {
+            setSearchQuery('');
+            setSelectedCategory('all');
+            setActiveTab('all');
+            void imageSearch.searchByFile(file);
+            window.setTimeout(scrollToCatalog, 100);
+          }}
+          disabled={loading || products.length === 0}
+          isBusy={imageSearch.isBusy}
+          openTriggerRef={openImagePickerRef}
+        />
         <button
           type="submit"
-          className="mr-1 inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-bercali-gradient px-3.5 sm:px-4 font-display text-xs font-extrabold text-[var(--text-on-accent)] whitespace-nowrap transition-transform active:scale-95 cursor-pointer"
+          className="mr-1 inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-bercali-gradient px-3 sm:px-4 font-display text-xs font-extrabold text-[var(--text-on-accent)] whitespace-nowrap transition-transform active:scale-95 cursor-pointer"
         >
           Procurar
         </button>
       </form>
+
+      <ImageSearchResultsBanner
+        status={imageSearch.status}
+        previewUrl={imageSearch.previewUrl}
+        matchedCount={imageSearch.matchedProducts.length}
+        errorMessage={imageSearch.errorMessage}
+        whatsappNumber={whatsappNumber}
+        hasWhatsApp={hasWhatsApp}
+        brandName={brandName}
+        onClear={imageSearch.clearImageSearch}
+        onRetryPick={() => openImagePickerRef.current?.()}
+      />
 
       {/* Banner pequeno e discreto apenas quando existir imagem de campanha configurada no painel */}
       {customHeroBannerUrl && (
@@ -388,6 +431,7 @@ export const HomePage: React.FC = () => {
               role="tab"
               aria-selected={isSelected}
               onClick={() => {
+                imageSearch.clearImageSearch();
                 if (tab.id === 'all') {
                   handleResetFilters();
                 } else {
@@ -612,7 +656,40 @@ export const HomePage: React.FC = () => {
         }
         className="scroll-mt-20 pt-0.5 space-y-2.5"
       >
-        {hasActiveShortcutOrFilter && !loading && !(error && products.length === 0) && (
+        {isImageSearchActive ? (
+          imageSearch.isBusy ? (
+            <div
+              role="status"
+              aria-label="A procurar produtos parecidos"
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5"
+            >
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={`img-search-skeleton-${idx}`}
+                  className="flex flex-col overflow-hidden rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] animate-pulse"
+                >
+                  <div className="aspect-square w-full bg-[var(--bg-subtle)]" />
+                  <div className="p-2.5 sm:p-3.5 space-y-2.5">
+                    <div className="h-3.5 w-4/5 rounded bg-[#E7E5E0]" />
+                    <div className="h-5 w-24 rounded bg-[#E7E5E0]" />
+                    <div className="h-10 w-full rounded-xl bg-[#FFEDD5]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : imageSearch.status === 'done' && displayedCatalogProducts.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
+              {displayedCatalogProducts.map((product, idx) => (
+                <HomeProductCard
+                  key={product.id}
+                  product={product}
+                  isStoreActive={isStoreActive}
+                  priority={idx === 0}
+                />
+              ))}
+            </div>
+          ) : null
+        ) : hasActiveShortcutOrFilter && !loading && !(error && products.length === 0) ? (
           <div className="flex items-center justify-between gap-2 px-0.5 text-xs text-[var(--text-secondary)]">
             <span className="tabular-nums">
               {!isFiltering && activeTab === 'promos'
@@ -633,70 +710,71 @@ export const HomePage: React.FC = () => {
               Limpar filtros
             </button>
           </div>
-        )}
+        ) : null}
 
-        {loading ? (
-          <div
-            role="status"
-            aria-label="A carregar catálogo de produtos"
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5"
-          >
-            {[0, 1, 2, 3].map((idx) => (
-              <div
-                key={`home-skeleton-${idx}`}
-                className="flex flex-col overflow-hidden rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] animate-pulse"
-              >
-                <div className="aspect-square w-full bg-[var(--bg-subtle)]" />
-                <div className="p-2.5 sm:p-3.5 space-y-2.5">
-                  <div className="h-3.5 w-4/5 rounded bg-[#E7E5E0]" />
-                  <div className="h-3.5 w-3/5 rounded bg-[var(--bg-subtle)]" />
-                  <div className="pt-1 space-y-2">
-                    <div className="h-5 w-24 rounded bg-[#E7E5E0]" />
-                    <div className="h-10 w-full rounded-xl bg-[#FFEDD5]" />
+        {!isImageSearchActive &&
+          (loading ? (
+            <div
+              role="status"
+              aria-label="A carregar catálogo de produtos"
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5"
+            >
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={`home-skeleton-${idx}`}
+                  className="flex flex-col overflow-hidden rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] animate-pulse"
+                >
+                  <div className="aspect-square w-full bg-[var(--bg-subtle)]" />
+                  <div className="p-2.5 sm:p-3.5 space-y-2.5">
+                    <div className="h-3.5 w-4/5 rounded bg-[#E7E5E0]" />
+                    <div className="h-3.5 w-3/5 rounded bg-[var(--bg-subtle)]" />
+                    <div className="pt-1 space-y-2">
+                      <div className="h-5 w-24 rounded bg-[#E7E5E0]" />
+                      <div className="h-10 w-full rounded-xl bg-[#FFEDD5]" />
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (error && products.length === 0) || displayedCatalogProducts.length === 0 ? (
-          <ProductGrid
-            products={[]}
-            loading={false}
-            error={error}
-            emptyTitle={
-              debouncedSearchQuery.trim().length > 0
-                ? 'Nenhum produto encontrado'
-                : selectedCategory !== 'all'
-                ? 'Sem produtos nesta categoria'
-                : activeTab === 'promos'
-                ? 'Sem promoções de momento'
-                : 'Sem produtos disponíveis de momento'
-            }
-            emptyDescription={
-              debouncedSearchQuery.trim().length > 0
-                ? PUBLIC_MESSAGES.emptySearch
-                : selectedCategory !== 'all'
-                ? PUBLIC_MESSAGES.emptyCategory
-                : activeTab === 'promos'
-                ? PUBLIC_MESSAGES.emptyPromotions
-                : PUBLIC_MESSAGES.emptyCatalog
-            }
-            onResetFilters={hasActiveShortcutOrFilter ? handleResetFilters : undefined}
-            onRefresh={!hasActiveShortcutOrFilter ? () => void refreshCatalog() : undefined}
-            onRetry={() => void refreshCatalog()}
-          />
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
-            {displayedCatalogProducts.map((product, idx) => (
-              <HomeProductCard
-                key={product.id}
-                product={product}
-                isStoreActive={isStoreActive}
-                priority={idx === 0}
-              />
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          ) : (error && products.length === 0) || displayedCatalogProducts.length === 0 ? (
+            <ProductGrid
+              products={[]}
+              loading={false}
+              error={error}
+              emptyTitle={
+                debouncedSearchQuery.trim().length > 0
+                  ? 'Nenhum produto encontrado'
+                  : selectedCategory !== 'all'
+                  ? 'Sem produtos nesta categoria'
+                  : activeTab === 'promos'
+                  ? 'Sem promoções de momento'
+                  : 'Sem produtos disponíveis de momento'
+              }
+              emptyDescription={
+                debouncedSearchQuery.trim().length > 0
+                  ? PUBLIC_MESSAGES.emptySearch
+                  : selectedCategory !== 'all'
+                  ? PUBLIC_MESSAGES.emptyCategory
+                  : activeTab === 'promos'
+                  ? PUBLIC_MESSAGES.emptyPromotions
+                  : PUBLIC_MESSAGES.emptyCatalog
+              }
+              onResetFilters={hasActiveShortcutOrFilter ? handleResetFilters : undefined}
+              onRefresh={!hasActiveShortcutOrFilter ? () => void refreshCatalog() : undefined}
+              onRetry={() => void refreshCatalog()}
+            />
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
+              {displayedCatalogProducts.map((product, idx) => (
+                <HomeProductCard
+                  key={product.id}
+                  product={product}
+                  isStoreActive={isStoreActive}
+                  priority={idx === 0}
+                />
+              ))}
+            </div>
+          ))}
       </section>
     </div>
   );
