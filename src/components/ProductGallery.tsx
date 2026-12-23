@@ -31,6 +31,24 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
   const thumbsContainerRef = useRef<HTMLDivElement | null>(null);
   const thumbButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const lastTouchEndAtRef = useRef(0);
+  const ignoreNextCarouselClickRef = useRef(0);
+  const carouselTouchRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    maxDist: number;
+    index: number;
+  }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    maxDist: 0,
+    index: 0,
+  });
   const gestureRef = useRef<{
     mode: 'none' | 'swipe_or_pan' | 'pinch';
     startX: number;
@@ -156,12 +174,82 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
   };
 
   const openFullscreen = (index: number) => {
+    lastTouchEndAtRef.current = Date.now();
     setActiveIndex(index);
     setZoomScale(1);
     setPanOffset({ x: 0, y: 0 });
     setSwipeOffsetX(0);
     setIsGesturing(false);
     setZoomOpen(true);
+  };
+
+  const handleSlideTouchStart = (e: React.TouchEvent<HTMLButtonElement>, idx: number) => {
+    if (e.touches.length !== 1) {
+      carouselTouchRef.current.active = false;
+      return;
+    }
+    const touch = e.touches[0];
+    carouselTouchRef.current = {
+      active: true,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      lastX: touch.clientX,
+      lastY: touch.clientY,
+      maxDist: 0,
+      index: idx,
+    };
+  };
+
+  const handleSlideTouchMove = (e: React.TouchEvent<HTMLButtonElement>) => {
+    const t = carouselTouchRef.current;
+    if (!t.active || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    t.lastX = touch.clientX;
+    t.lastY = touch.clientY;
+    const dist = Math.hypot(touch.clientX - t.startX, touch.clientY - t.startY);
+    if (dist > t.maxDist) {
+      t.maxDist = dist;
+    }
+  };
+
+  const handleSlideTouchEnd = () => {
+    const t = carouselTouchRef.current;
+    if (!t.active) return;
+    t.active = false;
+
+    const dx = t.lastX - t.startX;
+    const dy = t.lastY - t.startY;
+    const absDx = Math.abs(dx);
+    const absDy = Math.abs(dy);
+
+    if (t.maxDist < 10) {
+      ignoreNextCarouselClickRef.current = Date.now() + 450;
+      openFullscreen(t.index);
+      return;
+    }
+
+    if (absDx > 50 && absDx > absDy) {
+      ignoreNextCarouselClickRef.current = Date.now() + 450;
+      if (product.images.length > 1) {
+        const el = carouselRef.current;
+        const width = el?.clientWidth ?? 0;
+        const currentSnap = width > 0 && el ? Math.round(el.scrollLeft / width) : t.index;
+        if (currentSnap === t.index) {
+          const direction = dx < 0 ? 1 : -1;
+          const target = Math.max(0, Math.min(product.images.length - 1, t.index + direction));
+          if (target !== t.index) {
+            selectSlide(target, 'smooth');
+          }
+        }
+      }
+      return;
+    }
+
+    ignoreNextCarouselClickRef.current = Date.now() + 450;
+  };
+
+  const handleSlideTouchCancel = () => {
+    carouselTouchRef.current.active = false;
   };
 
   const closeFullscreen = () => {
@@ -407,7 +495,14 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                         {!isBroken ? (
                           <button
                             type="button"
-                            onClick={() => openFullscreen(idx)}
+                            onTouchStart={(e) => handleSlideTouchStart(e, idx)}
+                            onTouchMove={handleSlideTouchMove}
+                            onTouchEnd={handleSlideTouchEnd}
+                            onTouchCancel={handleSlideTouchCancel}
+                            onClick={() => {
+                              if (Date.now() < ignoreNextCarouselClickRef.current) return;
+                              openFullscreen(idx);
+                            }}
                             aria-label={`Ampliar fotografia ${idx + 1} de ${product.images.length} de ${product.name}`}
                             className="flex h-full w-full items-center justify-center cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FF8A00]"
                           >
