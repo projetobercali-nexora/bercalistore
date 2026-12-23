@@ -149,17 +149,18 @@ export default defineConfig(({mode}) => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'prompt',
+        registerType: 'autoUpdate',
         manifest: false,
         workbox: {
+          skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
           importScripts: ['/sw-custom.js'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-          // Precache leve e rápido (~150 KB) apenas para JS/CSS essenciais, ícone 192x192 e offline.html,
-          // evitando que imagens pesadas bloqueiem a instalação do Service Worker em redes móveis.
-          // Nunca faz cache a pedidos Supabase para garantir produtos, preços, stock e definições em tempo real.
-          globPatterns: ['**/*.{js,css,ico,svg,woff,woff2}', 'pwa-192x192.png', 'offline.html'],
+          // Não faz precache de bundles JS/CSS nem de index.html para garantir que após um novo deploy
+          // o app publicado/instalado nunca sirva ficheiros antigos nem fique em ecrã branco.
+          // Mantém apenas o fallback offline e o ícone essencial; Supabase e /api/* vão sempre à rede.
+          globPatterns: ['offline.html', 'pwa-192x192.png'],
           globIgnores: [
             '**/Manual_de_Marca_*',
             '**/Paste_*',

@@ -58,14 +58,55 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    const NO_CACHE_FILES = new Set([
+      'index.html',
+      'offline.html',
+      'sw.js',
+      'sw-custom.js',
+      'manifest.webmanifest',
+      'registerSW.js',
+    ]);
+    const STATIC_ASSET_EXT_RE =
+      /\.(?:js|mjs|cjs|css|png|jpg|jpeg|webp|gif|svg|ico|woff|woff2|ttf|json|webmanifest|map|pdf|mp4|webm)$/i;
+
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          const baseName = path.basename(filePath);
+          if (NO_CACHE_FILES.has(baseName)) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+            if (baseName === 'sw.js') {
+              res.setHeader('Service-Worker-Allowed', '/');
+            }
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+
     app.use((req, res) => {
       if (req.path.startsWith('/api/')) {
         res.status(404).json({ error: 'Rota de API não encontrada.' });
         return;
       }
+      // Nunca devolver index.html para assets JS/CSS/imagens em falta após um deploy
+      if (
+        req.path.startsWith('/assets/') ||
+        req.path.startsWith('/demo-media/') ||
+        STATIC_ASSET_EXT_RE.test(req.path)
+      ) {
+        res.status(404).send('Asset not found.');
+        return;
+      }
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
         res.sendFile(indexFile);
       } else {
         res.status(404).send('Build not found.');

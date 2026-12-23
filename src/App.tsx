@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { CartToast } from './components/CartToast';
 import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { Footer } from './components/Footer';
@@ -52,51 +53,55 @@ const RouteLoadingFallback: React.FC = () => (
 
 export function App() {
   return (
-    <BrowserRouter>
-      <CatalogProvider>
-        <CartProvider>
-          <ScrollToTopOnNavigate />
-          <div className="flex min-h-dvh flex-col bg-[var(--bg-page)] text-[var(--text-primary)] px-safe">
-            <a
-              href="#conteudo-principal"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[var(--brand-orange)] focus:px-4 focus:py-2 focus:font-display focus:text-xs focus:font-bold focus:text-[var(--text-on-accent)]"
-            >
-              Saltar para o conteúdo principal
-            </a>
+    <AppErrorBoundary>
+      <BrowserRouter>
+        <CatalogProvider>
+          <CartProvider>
+            <ScrollToTopOnNavigate />
+            <div className="flex min-h-dvh flex-col bg-[var(--bg-page)] text-[var(--text-primary)] px-safe">
+              <a
+                href="#conteudo-principal"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[var(--brand-orange)] focus:px-4 focus:py-2 focus:font-display focus:text-xs focus:font-bold focus:text-[var(--text-on-accent)]"
+              >
+                Saltar para o conteúdo principal
+              </a>
 
-            <OfflineFallback />
-            <Header />
-            <StoreStatusBanner />
+              <OfflineFallback />
+              <Header />
+              <StoreStatusBanner />
 
-            <main id="conteudo-principal" className="flex-1">
-              <Suspense fallback={<RouteLoadingFallback />}>
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/catalogo" element={<CatalogPage />} />
-                  <Route path="/categorias" element={<CategoriesPage />} />
-                  <Route path="/categoria/:categorySlug" element={<CategoriesPage />} />
-                  <Route path="/produto/:slug" element={<ProductDetailPage />} />
-                  <Route path="/carrinho" element={<CartPage />} />
-                  <Route path="/finalizar" element={<CheckoutPage />} />
-                  <Route path="/informacoes" element={<StoreInfoPage />} />
-                  <Route path="/minha-conta" element={<AccountPage />} />
-                  <Route path="/privacidade" element={<LegalPage mode="privacy" />} />
-                  <Route path="/termos" element={<LegalPage mode="terms" />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Routes>
-              </Suspense>
-            </main>
+              <main id="conteudo-principal" className="flex-1">
+                <AppErrorBoundary>
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <Routes>
+                      <Route path="/" element={<HomePage />} />
+                      <Route path="/catalogo" element={<CatalogPage />} />
+                      <Route path="/categorias" element={<CategoriesPage />} />
+                      <Route path="/categoria/:categorySlug" element={<CategoriesPage />} />
+                      <Route path="/produto/:slug" element={<ProductDetailPage />} />
+                      <Route path="/carrinho" element={<CartPage />} />
+                      <Route path="/finalizar" element={<CheckoutPage />} />
+                      <Route path="/informacoes" element={<StoreInfoPage />} />
+                      <Route path="/minha-conta" element={<AccountPage />} />
+                      <Route path="/privacidade" element={<LegalPage mode="privacy" />} />
+                      <Route path="/termos" element={<LegalPage mode="terms" />} />
+                      <Route path="*" element={<NotFoundPage />} />
+                    </Routes>
+                  </Suspense>
+                </AppErrorBoundary>
+              </main>
 
-            <Footer />
-            <CartToast />
-            <CookieConsentBanner />
-            <InstallPrompt />
-            <PWADiagnosticsPanel />
-            <MobileNavigation />
-          </div>
-        </CartProvider>
-      </CatalogProvider>
-    </BrowserRouter>
+              <Footer />
+              <CartToast />
+              <CookieConsentBanner />
+              <InstallPrompt />
+              <PWADiagnosticsPanel />
+              <MobileNavigation />
+            </div>
+          </CartProvider>
+        </CatalogProvider>
+      </BrowserRouter>
+    </AppErrorBoundary>
   );
 }
 

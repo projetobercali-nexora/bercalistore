@@ -69,6 +69,134 @@
   </head>
   <body class="bg-[#FAFAF8] text-[#171717] antialiased selection:bg-[#FF8A00] selection:text-[#0A0A0A]">
     <div id="root"></div>
+    <script>
+      (function () {
+        var shown = false;
+
+        function clearAndReload() {
+          var reload = function () {
+            window.location.reload();
+          };
+          var tasks = [];
+          try {
+            if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+              tasks.push(
+                navigator.serviceWorker
+                  .getRegistrations()
+                  .then(function (regs) {
+                    return Promise.all(
+                      regs.map(function (reg) {
+                        return reg.unregister().catch(function () {
+                          return false;
+                        });
+                      })
+                    );
+                  })
+                  .catch(function () {})
+              );
+            }
+          } catch (_e) {}
+          try {
+            if ('caches' in window && caches.keys) {
+              tasks.push(
+                caches
+                  .keys()
+                  .then(function (keys) {
+                    return Promise.all(
+                      keys.map(function (key) {
+                        return caches.delete(key).catch(function () {
+                          return false;
+                        });
+                      })
+                    );
+                  })
+                  .catch(function () {})
+              );
+            }
+          } catch (_e) {}
+          try {
+            window.sessionStorage.removeItem('bercali_chunk_reload_at');
+          } catch (_e) {}
+
+          if (tasks.length === 0) {
+            reload();
+            return;
+          }
+          Promise.all(tasks).then(reload, reload);
+        }
+
+        function showBootError() {
+          if (shown) return;
+          var root = document.getElementById('root');
+          if (!root || root.childNodes.length > 0) return;
+          shown = true;
+
+          var wrap = document.createElement('div');
+          wrap.setAttribute('role', 'alert');
+          wrap.style.cssText =
+            'min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px;background:#FAFAF8;color:#171717;font-family:Poppins,system-ui,-apple-system,sans-serif;';
+
+          var card = document.createElement('div');
+          card.style.cssText =
+            'width:100%;max-width:420px;background:#FFFFFF;border:1px solid #E7E5E0;border-radius:16px;padding:24px;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,0.04);';
+
+          var title = document.createElement('h1');
+          title.textContent = 'Não foi possível abrir a loja';
+          title.style.cssText = 'margin:0;font-size:18px;font-weight:800;color:#171717;';
+
+          var text = document.createElement('p');
+          text.textContent =
+            'Ocorreu uma falha ao carregar a aplicação ou uma atualização recente. Toca em Recarregar para tentar novamente.';
+          text.style.cssText = 'margin:10px 0 18px;font-size:14px;line-height:1.5;color:#5B5B57;';
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Recarregar';
+          btn.style.cssText =
+            'width:100%;min-height:44px;border:0;border-radius:12px;background:linear-gradient(90deg,#FF8A00,#FFC400);color:#0A0A0A;font-size:14px;font-weight:800;cursor:pointer;';
+          btn.addEventListener('click', clearAndReload);
+
+          card.appendChild(title);
+          card.appendChild(text);
+          card.appendChild(btn);
+          wrap.appendChild(card);
+          root.appendChild(wrap);
+        }
+
+        window.__bercaliShowBootError = showBootError;
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (window.__bercaliBooted) return;
+            var target = event && event.target;
+            if (target && target.tagName === 'SCRIPT') {
+              showBootError();
+              return;
+            }
+            if (event && event.message) {
+              showBootError();
+            }
+          },
+          true
+        );
+
+        window.addEventListener('unhandledrejection', function () {
+          if (window.__bercaliBooted) return;
+          setTimeout(function () {
+            if (!window.__bercaliBooted) {
+              showBootError();
+            }
+          }, 500);
+        });
+
+        setTimeout(function () {
+          if (!window.__bercaliBooted) {
+            showBootError();
+          }
+        }, 12000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
