@@ -521,16 +521,16 @@ export const ProductDetailPage: React.FC = () => {
         aria-label="Barra rápida de compra"
         className="fixed left-0 right-0 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] md:bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(23,23,23,0.06)]"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3.5 sm:px-6 lg:px-8 py-2.5">
-          <div className="min-w-0 flex flex-col">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-6 lg:px-8 py-2.5">
+          <div className="shrink-0 flex flex-col">
             {discountPct !== null && typeof product.oldPrice === 'number' ? (
-              <span className="font-display text-[11px] font-medium text-[var(--text-secondary)] line-through tabular-nums truncate">
+              <span className="font-display text-[11px] font-medium text-[var(--text-secondary)] line-through tabular-nums whitespace-nowrap">
                 {formatKz(product.oldPrice)}
               </span>
             ) : (
               <span className="text-[11px] text-[var(--text-secondary)] leading-tight">Preço</span>
             )}
-            <span className="font-display text-lg sm:text-xl font-extrabold text-[var(--text-primary)] leading-tight tabular-nums truncate">
+            <span className="font-display text-base sm:text-xl font-extrabold text-[var(--text-primary)] leading-tight tabular-nums whitespace-nowrap">
               {formatKz(product.price)}
             </span>
           </div>
@@ -539,7 +539,7 @@ export const ProductDetailPage: React.FC = () => {
             type="button"
             onClick={handleAddToCart}
             disabled={!canOrderNow || remainingAddable <= 0}
-            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl px-4 sm:px-6 py-2.5 font-display text-xs sm:text-sm font-extrabold uppercase tracking-wide whitespace-nowrap transition-all ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 sm:px-6 py-2.5 font-display text-xs sm:text-sm font-extrabold uppercase tracking-wide whitespace-nowrap transition-all ${
               !canOrderNow || remainingAddable <= 0
                 ? 'bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-not-allowed'
                 : addedFeedback
@@ -552,7 +552,10 @@ export const ProductDetailPage: React.FC = () => {
             ) : !purchasable ? (
               <span>{status === 'out_of_stock' ? 'Sem stock' : 'Indisponível'}</span>
             ) : remainingAddable <= 0 ? (
-              <span>Stock máx. no carrinho</span>
+              <>
+                <span className="sm:hidden">Stock máx.</span>
+                <span className="hidden sm:inline">Stock máx. no carrinho</span>
+              </>
             ) : addedFeedback ? (
               <>
                 <Check className="h-4 w-4 shrink-0" />
@@ -561,7 +564,8 @@ export const ProductDetailPage: React.FC = () => {
             ) : (
               <>
                 <ShoppingBag className="h-4 w-4 shrink-0" />
-                <span>Adicionar ao carrinho</span>
+                <span className="sm:hidden">Adicionar</span>
+                <span className="hidden sm:inline">Adicionar ao carrinho</span>
               </>
             )}
           </button>

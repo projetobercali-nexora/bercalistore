@@ -23,10 +23,14 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
   const [brokenIndices, setBrokenIndices] = useState<Record<number, boolean>>({});
   const [zoomScale, setZoomScale] = useState(1);
   const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [swipeOffsetX, setSwipeOffsetX] = useState(0);
+  const [isGesturing, setIsGesturing] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement | null>(null);
+  const viewerStageRef = useRef<HTMLDivElement | null>(null);
   const thumbsContainerRef = useRef<HTMLDivElement | null>(null);
   const thumbButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const lastTouchEndAtRef = useRef(0);
   const gestureRef = useRef<{
     mode: 'none' | 'swipe_or_pan' | 'pinch';
     startX: number;
@@ -67,6 +71,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
       setActiveIndex(normalized);
       setZoomScale(1);
       setPanOffset({ x: 0, y: 0 });
+      setSwipeOffsetX(0);
+      setIsGesturing(false);
       scrollCarouselTo(normalized, behavior);
     },
     [product.images.length, scrollCarouselTo]
@@ -79,6 +85,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
     setBrokenIndices({});
     setZoomScale(1);
     setPanOffset({ x: 0, y: 0 });
+    setSwipeOffsetX(0);
+    setIsGesturing(false);
     if (carouselRef.current) {
       carouselRef.current.scrollTo({ left: 0, behavior: 'auto' });
     }
@@ -137,6 +145,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
     hasPhotos && !brokenIndices[activeIndex] ? product.images[activeIndex] : null;
 
   const handleCarouselScroll = () => {
+    if (zoomOpen) return;
     const el = carouselRef.current;
     if (!el || el.clientWidth <= 0 || product.images.length <= 1) return;
     const idx = Math.round(el.scrollLeft / el.clientWidth);
@@ -150,6 +159,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
     setActiveIndex(index);
     setZoomScale(1);
     setPanOffset({ x: 0, y: 0 });
+    setSwipeOffsetX(0);
+    setIsGesturing(false);
     setZoomOpen(true);
   };
 
@@ -157,9 +168,14 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
     setZoomOpen(false);
     setZoomScale(1);
     setPanOffset({ x: 0, y: 0 });
+    setSwipeOffsetX(0);
+    setIsGesturing(false);
+    scrollCarouselTo(activeIndex, 'auto');
   };
 
   const toggleZoom = () => {
+    setSwipeOffsetX(0);
+    setIsGesturing(false);
     if (zoomScale > 1.05) {
       setZoomScale(1);
       setPanOffset({ x: 0, y: 0 });
@@ -167,6 +183,21 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
       setZoomScale(2.2);
       setPanOffset({ x: 0, y: 0 });
     }
+  };
+
+  const handleViewerDoubleClick = () => {
+    if (Date.now() - lastTouchEndAtRef.current < 400) return;
+    toggleZoom();
+  };
+
+  const clampPan = (x: number, y: number, scale: number) => {
+    const stage = viewerStageRef.current;
+    const maxPanX = stage ? (stage.clientWidth * (scale - 1)) / 2 : 180 * (scale - 1);
+    const maxPanY = stage ? (stage.clientHeight * (scale - 1)) / 2 : 180 * (scale - 1);
+    return {
+      x: Math.max(-maxPanX, Math.min(maxPanX, x)),
+      y: Math.max(-maxPanY, Math.min(maxPanY, y)),
+    };
   };
 
   const handleViewerTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -177,6 +208,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
       gestureRef.current.startPinchDist = Math.hypot(dx, dy) || 1;
       gestureRef.current.startScale = zoomScale;
       gestureRef.current.moved = true;
+      setIsGesturing(true);
+      setSwipeOffsetX(0);
       return;
     }
 
@@ -190,6 +223,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
       gestureRef.current.panStartX = panOffset.x;
       gestureRef.current.panStartY = panOffset.y;
       gestureRef.current.moved = false;
+      setIsGesturing(true);
     }
   };
 
@@ -205,6 +239,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
       setZoomScale(nextScale);
       if (nextScale <= 1.05) {
         setPanOffset({ x: 0, y: 0 });
+      } else {
+        setPanOffset((prev) => clampPan(prev.x, prev.y, nextScale));
       }
       return;
     }
@@ -216,22 +252,23 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
       gestureRef.current.lastX = touch.clientX;
       gestureRef.current.lastY = touch.clientY;
 
-      if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
         gestureRef.current.moved = true;
       }
 
       if (zoomScale > 1.05) {
-        const maxPan = 180 * (zoomScale - 1);
-        setPanOffset({
-          x: Math.max(-maxPan, Math.min(maxPan, gestureRef.current.panStartX + dx)),
-          y: Math.max(-maxPan, Math.min(maxPan, gestureRef.current.panStartY + dy)),
-        });
+        setPanOffset(clampPan(gestureRef.current.panStartX + dx, gestureRef.current.panStartY + dy, zoomScale));
+      } else if (product.images.length > 1 && Math.abs(dx) > Math.abs(dy)) {
+        setSwipeOffsetX(dx);
       }
     }
   };
 
   const handleViewerTouchEnd = () => {
     const g = gestureRef.current;
+    lastTouchEndAtRef.current = Date.now();
+    setIsGesturing(false);
+    setSwipeOffsetX(0);
 
     if (g.mode === 'pinch') {
       if (zoomScale <= 1.08) {
@@ -254,7 +291,12 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
         } else {
           g.lastTapAt = now;
         }
-      } else if (zoomScale <= 1.05 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      } else if (
+        zoomScale <= 1.05 &&
+        product.images.length > 1 &&
+        Math.abs(dx) > 40 &&
+        Math.abs(dx) > Math.abs(dy) * 1.15
+      ) {
         if (dx < 0) {
           goNext();
         } else {
@@ -265,6 +307,19 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
       g.mode = 'none';
     }
   };
+
+  const handleViewerTouchCancel = () => {
+    gestureRef.current.mode = 'none';
+    setIsGesturing(false);
+    setSwipeOffsetX(0);
+  };
+
+  const viewerImageTransform =
+    zoomScale > 1.05
+      ? `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`
+      : swipeOffsetX !== 0
+      ? `translate3d(${swipeOffsetX}px, 0, 0)`
+      : undefined;
 
   return (
     <div className="flex flex-col">
@@ -340,7 +395,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                 <div
                   ref={carouselRef}
                   onScroll={handleCarouselScroll}
-                  className="flex w-full overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                  className="flex w-full overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {product.images.map((imgSrc, idx) => {
                     const isBroken = Boolean(brokenIndices[idx]);
@@ -365,6 +420,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                               fetchPriority={idx === 0 ? 'high' : 'auto'}
                               decoding="async"
                               referrerPolicy="no-referrer"
+                              draggable={false}
                               onError={() =>
                                 setBrokenIndices((prev) => ({ ...prev, [idx]: true }))
                               }
@@ -387,14 +443,14 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                   })}
                 </div>
 
-                {/* Setas laterais opcionais */}
+                {/* Setas laterais apenas em ecrãs maiores (no telemóvel usa-se o deslize do dedo) */}
                 {product.images.length > 1 && (
                   <>
                     <button
                       type="button"
                       onClick={() => selectSlide(activeIndex - 1)}
                       aria-label="Fotografia anterior"
-                      className="absolute left-2.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-sm hover:bg-white hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
+                      className="hidden md:inline-flex absolute left-2.5 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-sm hover:bg-white hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -402,7 +458,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                       type="button"
                       onClick={() => selectSlide(activeIndex + 1)}
                       aria-label="Fotografia seguinte"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-sm hover:bg-white hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
+                      className="hidden md:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-sm hover:bg-white hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
                     >
                       <ChevronRight className="h-5 w-5" />
                     </button>
@@ -515,13 +571,13 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
             {/* Palco central 100% preto opaco com foto inteira centrada, swipe e zoom */}
             <div className="relative flex flex-1 min-h-0 w-full bg-[#000000]">
               <div
+                ref={viewerStageRef}
                 onTouchStart={handleViewerTouchStart}
                 onTouchMove={handleViewerTouchMove}
                 onTouchEnd={handleViewerTouchEnd}
-                onDoubleClick={toggleZoom}
-                className={`flex h-full w-full items-center justify-center bg-[#000000] ${
-                  zoomScale > 1.05 ? 'overflow-auto p-4' : 'overflow-hidden px-2 py-2 touch-none'
-                }`}
+                onTouchCancel={handleViewerTouchCancel}
+                onDoubleClick={handleViewerDoubleClick}
+                className="flex h-full w-full items-center justify-center overflow-hidden bg-[#000000] px-2 py-2 touch-none"
               >
                 <img
                   src={currentImage}
@@ -531,11 +587,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                   decoding="async"
                   referrerPolicy="no-referrer"
                   draggable={false}
-                  className={
-                    zoomScale > 1.05
-                      ? 'max-h-none max-w-none w-[190%] sm:w-[150%] h-auto object-contain select-none transition-all duration-200 cursor-zoom-out'
-                      : 'max-h-full max-w-full object-contain select-none transition-all duration-200 cursor-zoom-in'
-                  }
+                  style={viewerImageTransform ? { transform: viewerImageTransform } : undefined}
+                  className={`max-h-full max-w-full object-contain select-none will-change-transform ${
+                    isGesturing ? 'transition-none' : 'transition-transform duration-200 ease-out'
+                  } ${zoomScale > 1.05 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'}`}
                 />
               </div>
 
@@ -545,7 +600,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                     type="button"
                     onClick={goPrev}
                     aria-label="Fotografia anterior na vista ampliada"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/80 border border-white/20 text-white hover:border-[#FF8A00] hover:text-[#FF8A00] transition-colors cursor-pointer"
+                    className="hidden md:inline-flex absolute left-3 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full bg-black/80 border border-white/20 text-white hover:border-[#FF8A00] hover:text-[#FF8A00] transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
@@ -553,7 +608,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                     type="button"
                     onClick={goNext}
                     aria-label="Fotografia seguinte na vista ampliada"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-black/80 border border-white/20 text-white hover:border-[#FF8A00] hover:text-[#FF8A00] transition-colors cursor-pointer"
+                    className="hidden md:inline-flex absolute right-3 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full bg-black/80 border border-white/20 text-white hover:border-[#FF8A00] hover:text-[#FF8A00] transition-colors cursor-pointer"
                   >
                     <ChevronRight className="h-5 w-5" />
                   </button>
