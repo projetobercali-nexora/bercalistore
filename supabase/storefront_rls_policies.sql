@@ -93,22 +93,116 @@ CREATE POLICY "bercali_storefront_select_published_product_media"
     )
   );
 
+ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
+
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.store_settings FROM anon;
+GRANT SELECT ON public.store_settings TO anon;
+
 DROP POLICY IF EXISTS "bercali_storefront_select_public_store_settings" ON public.store_settings;
 CREATE POLICY "bercali_storefront_select_public_store_settings"
   ON public.store_settings
   FOR SELECT
   TO anon
   USING (
-    coalesce(lower(trim(setting_key)), '') <> ''
-    AND lower(setting_key) NOT LIKE '%secret%'
-    AND lower(setting_key) NOT LIKE '%token%'
-    AND lower(setting_key) NOT LIKE '%pixel%'
-    AND lower(setting_key) NOT LIKE '%private%'
-    AND lower(setting_key) NOT LIKE '%internal%'
-    AND lower(setting_key) NOT LIKE '%crm%'
-    AND lower(setting_key) NOT LIKE '%smtp%'
-    AND lower(setting_key) NOT LIKE '%password%'
-    AND lower(setting_key) NOT LIKE '%api_key%'
+    lower(trim(setting_key)) IN (
+      'delivery_zones',
+      'delivery',
+      'shipping',
+      'delivery_settings',
+      'delivery_rules',
+      'delivery_fee_rules',
+      'shipping_zones',
+      'delivery_info',
+      'delivery_conditions',
+      'shipping_info',
+      'free_delivery_threshold',
+      'free_shipping_threshold',
+      'default_delivery_fee',
+      'base_delivery_fee',
+      'company_profile',
+      'company',
+      'general',
+      'store',
+      'store_info',
+      'store_status',
+      'status',
+      'availability',
+      'branding',
+      'store_name',
+      'brand_name',
+      'commercial_name',
+      'slogan',
+      'tagline',
+      'store_description',
+      'commercial_description',
+      'logo_url',
+      'store_logo',
+      'logo',
+      'is_active',
+      'store_active',
+      'is_store_active',
+      'is_open',
+      'store_open',
+      'maintenance_mode',
+      'closed_message',
+      'inactive_message',
+      'closure_message',
+      'maintenance_message',
+      'whatsapp',
+      'whatsapp_settings',
+      'whatsapp_number',
+      'store_whatsapp',
+      'support_whatsapp',
+      'contact_whatsapp',
+      'whatsapp_phone',
+      'whatsapp_message',
+      'whatsapp_message_template',
+      'whatsapp_template',
+      'default_whatsapp_message',
+      'whatsapp_greeting',
+      'message_template',
+      'whatsapp_order_template',
+      'order_whatsapp_template',
+      'checkout_whatsapp_template',
+      'order_message_template',
+      'whatsapp_checkout_message',
+      'phone',
+      'contact_phone',
+      'store_phone',
+      'email',
+      'contact_email',
+      'store_email',
+      'support_email',
+      'address',
+      'store_address',
+      'location',
+      'instagram',
+      'instagram_url',
+      'facebook',
+      'facebook_url',
+      'tiktok',
+      'tiktok_url',
+      'youtube',
+      'youtube_url',
+      'linkedin',
+      'linkedin_url',
+      'website',
+      'website_url',
+      'checkout',
+      'checkout_settings',
+      'order_settings',
+      'payment_info',
+      'payment_conditions',
+      'order_disclaimer',
+      'promo_banner',
+      'promo_text',
+      'announcement',
+      'promotions',
+      'hero',
+      'banner',
+      'banners',
+      'hero_banners'
+    )
   );
 
 -- Remover eventuais políticas antigas de INSERT direto sem validação de preços no servidor,

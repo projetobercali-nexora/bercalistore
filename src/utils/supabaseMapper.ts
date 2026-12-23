@@ -631,14 +631,22 @@ function parseBooleanFlag(raw: unknown): boolean | null {
   return null;
 }
 
-function parseDeliveryRulesArray(rawList: unknown): DeliveryFeeRule[] {
+function parseDeliveryRulesArray(
+  rawList: unknown,
+  options?: { requireExplicitActive?: boolean }
+): DeliveryFeeRule[] {
   if (!Array.isArray(rawList)) return [];
   const parsedRules: DeliveryFeeRule[] = [];
+  const requireExplicitActive = options?.requireExplicitActive === true;
 
   for (const item of rawList) {
     if (typeof item !== 'object' || item === null) continue;
     const rec = item as Record<string, unknown>;
-    if (
+    if (requireExplicitActive) {
+      if (rec.active !== true && parseBooleanFlag(rec.active) !== true) {
+        continue;
+      }
+    } else if (
       rec.is_active === false ||
       rec.isActive === false ||
       rec.active === false ||
@@ -705,6 +713,7 @@ function parseDeliveryRulesArray(rawList: unknown): DeliveryFeeRule[] {
 
     const rawRuleId =
       toCleanString(rec.id) ??
+      (typeof rec.id === 'number' && Number.isFinite(rec.id) ? String(rec.id) : undefined) ??
       toCleanString(rec.zone_id) ??
       toCleanString(rec.zoneId) ??
       undefined;
@@ -756,6 +765,7 @@ export function extractPublicStoreSettings(
   const result = createDefaultPublicStoreSettings();
   let explicitWhatsappState: 'unset' | 'set' | 'cleared' = 'unset';
   let lockedByOfficialCompanyProfile = false;
+  let lockedByOfficialDeliveryZones = false;
 
   const applySocialRecord = (obj: Record<string, unknown>) => {
     const ig = normalizeSocialUrl(
@@ -1094,34 +1104,45 @@ export function extractPublicStoreSettings(
       result.defaultDeliveryFeeKz = defaultFee;
     }
 
-    const rulesArrayCandidate =
-      obj.delivery_zones ??
-      obj.deliveryZones ??
-      obj.delivery_fee_rules ??
-      obj.deliveryFeeRules ??
-      obj.delivery_rules ??
-      obj.deliveryRules ??
-      obj.shipping_zones ??
-      obj.shippingZones ??
-      (groupKey === 'delivery' ||
-      groupKey === 'shipping' ||
-      groupKey === 'delivery_settings' ||
-      groupKey === 'delivery_zones' ||
-      groupKey === 'shipping_zones' ||
-      groupKey === 'delivery_rules' ||
-      groupKey === 'delivery_fee_rules'
-        ? obj.zones ?? obj.rules ?? obj.rates ?? obj.items ?? obj.list
-        : undefined);
+    const isOfficialDeliveryZonesRow = groupKey === 'delivery_zones' && depth === 0;
+    const hasOfficialZonesProp = isOfficialDeliveryZonesRow && obj.zones !== undefined;
+
+    const rulesArrayCandidate = hasOfficialZonesProp
+      ? obj.zones
+      : obj.delivery_zones ??
+        obj.deliveryZones ??
+        obj.delivery_fee_rules ??
+        obj.deliveryFeeRules ??
+        obj.delivery_rules ??
+        obj.deliveryRules ??
+        obj.shipping_zones ??
+        obj.shippingZones ??
+        (groupKey === 'delivery' ||
+        groupKey === 'shipping' ||
+        groupKey === 'delivery_settings' ||
+        groupKey === 'delivery_zones' ||
+        groupKey === 'shipping_zones' ||
+        groupKey === 'delivery_rules' ||
+        groupKey === 'delivery_fee_rules'
+          ? obj.zones ?? obj.rules ?? obj.rates ?? obj.items ?? obj.list
+          : undefined);
     if (rulesArrayCandidate !== undefined) {
       const maybeRulesArray = parseMaybeJson(rulesArrayCandidate);
       if (Array.isArray(maybeRulesArray)) {
-        result.deliveryFeeRules = parseDeliveryRulesArray(maybeRulesArray);
+        if (isOfficialDeliveryZonesRow || !lockedByOfficialDeliveryZones) {
+          result.deliveryFeeRules = parseDeliveryRulesArray(maybeRulesArray, {
+            requireExplicitActive: hasOfficialZonesProp,
+          });
+          if (isOfficialDeliveryZonesRow) {
+            lockedByOfficialDeliveryZones = true;
+          }
+        }
       }
     } else if (groupKey === 'delivery_zones' || groupKey === 'shipping_zones') {
       const mapEntries = Object.entries(obj).filter(
         ([, v]) => typeof v === 'object' && v !== null && !Array.isArray(v)
       );
-      if (mapEntries.length > 0) {
+      if (mapEntries.length > 0 && (isOfficialDeliveryZonesRow || !lockedByOfficialDeliveryZones)) {
         const synthesized = mapEntries.map(([k, v]) => {
           const itemObj = v as Record<string, unknown>;
           return {
@@ -1130,7 +1151,12 @@ export function extractPublicStoreSettings(
             ...itemObj,
           };
         });
-        result.deliveryFeeRules = parseDeliveryRulesArray(synthesized);
+        result.deliveryFeeRules = parseDeliveryRulesArray(synthesized, {
+          requireExplicitActive: isOfficialDeliveryZonesRow,
+        });
+        if (isOfficialDeliveryZonesRow) {
+          lockedByOfficialDeliveryZones = true;
+        }
       }
     }
 
@@ -1331,7 +1357,12 @@ export function extractPublicStoreSettings(
         key === 'delivery_zones' ||
         key === 'shipping_zones'
       ) {
-        result.deliveryFeeRules = parseDeliveryRulesArray(val);
+        if (key === 'delivery_zones' || !lockedByOfficialDeliveryZones) {
+          result.deliveryFeeRules = parseDeliveryRulesArray(val);
+          if (key === 'delivery_zones') {
+            lockedByOfficialDeliveryZones = true;
+          }
+        }
       } else if (key === 'banners' || key === 'hero_banners') {
         const firstActive = val.find(
           (b) =>

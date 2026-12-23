@@ -1014,6 +1014,81 @@ test('delivery_zones from store_settings filters inactive zones, resolves placeh
   assert.ok(waMsg.includes('28.500 Kz'));
 });
 
+test('delivery_zones setting_value.zones strictly filters active=true and resists overwrite by later rows', () => {
+  const settings = extractPublicStoreSettings([
+    {
+      setting_key: 'delivery_zones',
+      setting_value: {
+        zones: [
+          {
+            id: 'zone-luanda',
+            name: 'Luanda',
+            feeKz: 2000,
+            estimatedTime: '24h',
+            active: true,
+          },
+          {
+            id: 'zone-bengo',
+            name: 'Bengo',
+            feeKz: '4000',
+            estimatedTime: '48h',
+            active: false,
+          },
+          {
+            id: 'zone-huila',
+            name: 'Huíla',
+            feeKz: 7000,
+            estimatedTime: '3-5 dias',
+          },
+          {
+            id: 'zone-cabinda',
+            name: 'Cabinda',
+            feeKz: 0,
+            estimatedTime: 'Sob consulta',
+            active: true,
+          },
+        ],
+      },
+    },
+    {
+      setting_key: 'delivery',
+      setting_value: {
+        zones: [],
+      },
+    },
+  ]);
+
+  assert.equal(settings.deliveryFeeRules.length, 2);
+  assert.deepEqual(
+    settings.deliveryFeeRules.map((z) => ({
+      id: z.id,
+      name: z.zoneName,
+      feeKz: z.feeKz,
+      estimatedTime: z.estimatedTime,
+    })),
+    [
+      { id: 'zone-luanda', name: 'Luanda', feeKz: 2000, estimatedTime: '24h' },
+      { id: 'zone-cabinda', name: 'Cabinda', feeKz: 0, estimatedTime: 'Sob consulta' },
+    ]
+  );
+
+  const lines = resolveValidatedCartLines(
+    [{ productId: TEST_CATALOG[0].id, quantity: 1 }],
+    TEST_CATALOG
+  );
+  const summaryLuanda = calculateOrderSummary(
+    lines,
+    'Luanda',
+    'Talatona',
+    settings.deliveryFeeRules,
+    { deliveryZone: 'Luanda', deliveryZoneId: 'zone-luanda' }
+  );
+  assert.equal(summaryLuanda.delivery.known, true);
+  assert.equal(summaryLuanda.delivery.amountKz, 2000);
+  assert.equal(summaryLuanda.delivery.estimatedTime, '24h');
+  assert.equal(summaryLuanda.estimatedTotalKz, 26500);
+});
+
 test('buildCreateStorefrontOrderRpcArgs builds exact parameter names, UUID productId, integer quantity, and min-3-char address', () => {
   const lines = resolveValidatedCartLines(
     [{ productId: TEST_CATALOG[0].id, quantity: 3 }],

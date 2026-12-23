@@ -75,6 +75,52 @@ const inFlightOrderSubmissions = new Map<string, Promise<OrderSubmissionResult>>
 const completedOrderSubmissions = new Map<string, OrderSubmissionResult>();
 const activeOrderIdempotencyKeys = new Map<string, string>();
 
+async function fetchStoreSettingsWithDeliveryZones(client: NonNullable<typeof supabase>) {
+  const baseRes = await Promise.resolve(client.from('store_settings').select('*')).catch(() => ({
+    data: null,
+    error: { code: 'SETTINGS_FETCH_FAILED', message: 'Falha ao ler store_settings' },
+    status: 0,
+  }));
+
+  const rows: SupabaseStoreSettingRow[] =
+    !baseRes.error && Array.isArray(baseRes.data)
+      ? (baseRes.data as unknown as SupabaseStoreSettingRow[])
+      : [];
+
+  const hasDeliveryZonesRow = rows.some(
+    (row) =>
+      typeof row?.setting_key === 'string' &&
+      row.setting_key.trim().toLowerCase() === 'delivery_zones'
+  );
+
+  if (baseRes.error || !hasDeliveryZonesRow) {
+    const zonesRes = await Promise.resolve(
+      client
+        .from('store_settings')
+        .select('setting_key, setting_value')
+        .eq('setting_key', 'delivery_zones')
+        .maybeSingle()
+    ).catch(() => ({
+      data: null,
+      error: {
+        code: 'DELIVERY_ZONES_FETCH_FAILED',
+        message: 'Falha ao ler delivery_zones em store_settings',
+      },
+      status: 0,
+    }));
+
+    if (!zonesRes.error && zonesRes.data && typeof zonesRes.data === 'object') {
+      return {
+        ...baseRes,
+        error: null,
+        data: [...rows, zonesRes.data as unknown as SupabaseStoreSettingRow],
+      };
+    }
+  }
+
+  return baseRes;
+}
+
 async function recoverStorageMediaForProduct(sku: string, maxFiles = 1): Promise<string[]> {
   if (!supabase || !SUPABASE_PUBLIC_URL || !sku.trim()) {
     return [];
@@ -240,13 +286,7 @@ export async function fetchStorefrontCatalog(): Promise<StorefrontCatalogRespons
   }
 
   try {
-    const safeSettingsQuery = Promise.resolve(
-      supabase.from('store_settings').select('*')
-    ).catch(() => ({
-      data: null,
-      error: { code: 'SETTINGS_FETCH_FAILED', message: 'Falha ao ler store_settings' },
-      status: 0,
-    }));
+    const safeSettingsQuery = fetchStoreSettingsWithDeliveryZones(supabase);
 
     const safeMarketingQuery = Promise.resolve(
       supabase.from('marketing_settings').select('*')
@@ -748,13 +788,7 @@ export async function submitOrderToSupabase(
     try {
       const productIds = Array.from(new Set(requestedItems.map((i) => i.productId)));
 
-      const safeSettingsQuery = Promise.resolve(
-        supabase.from('store_settings').select('*')
-      ).catch(() => ({
-        data: null,
-        error: { code: 'SETTINGS_FETCH_FAILED', message: 'Falha ao ler store_settings' },
-        status: 0,
-      }));
+      const safeSettingsQuery = fetchStoreSettingsWithDeliveryZones(supabase);
 
       // 1. Revalidação do estado da loja, stock e preços reais no Supabase quando acessível
       let [liveProductsRes, liveSettingsRes] = await Promise.all([

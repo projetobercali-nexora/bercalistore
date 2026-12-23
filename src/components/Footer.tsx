@@ -22,7 +22,7 @@ export const Footer: React.FC = () => {
             </p>
           </div>
         )}
-        <p className="text-xs text-[var(--text-secondary)]">© 2026 Bercali Store.</p>
+        <p className="text-xs text-[var(--text-secondary)]">© 2026 Bercali Store. · v1.2</p>
       </div>
     </footer>
   );
