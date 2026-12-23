@@ -117,7 +117,7 @@ export const CatalogPage: React.FC = () => {
           <button
             type="button"
             onClick={() => void refreshCatalog()}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3.5 py-1.5 font-display text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer shrink-0"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3.5 py-1.5 font-display text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer shrink-0"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[var(--brand-orange-text)]" />
             <span>Tentar novamente</span>
@@ -150,7 +150,7 @@ export const CatalogPage: React.FC = () => {
               type="button"
               onClick={() => updateParam('disponiveis', onlyAvailable ? null : '1')}
               aria-pressed={onlyAvailable}
-              className={`inline-flex min-h-[40px] items-center rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[44px] items-center rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 onlyAvailable
                   ? 'bg-[var(--status-available)] font-display font-bold text-white shadow-sm'
                   : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-orange)]'
@@ -163,7 +163,7 @@ export const CatalogPage: React.FC = () => {
               type="button"
               onClick={() => updateParam('promocoes', onlyPromos ? null : '1')}
               aria-pressed={onlyPromos}
-              className={`inline-flex min-h-[40px] items-center rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[44px] items-center rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 onlyPromos
                   ? 'bg-[var(--brand-yellow)] font-display font-bold text-[var(--text-on-accent)] shadow-sm'
                   : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-orange)]'

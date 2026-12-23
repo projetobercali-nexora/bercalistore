@@ -424,7 +424,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
               role="tab"
               aria-selected={mediaMode === 'photos'}
               onClick={() => setMediaMode('photos')}
-              className={`inline-flex min-h-[38px] items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 mediaMode === 'photos'
                   ? 'bg-[var(--brand-orange)] font-display font-bold text-[var(--text-on-accent)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -439,7 +439,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
               role="tab"
               aria-selected={mediaMode === 'video'}
               onClick={() => setMediaMode('video')}
-              className={`inline-flex min-h-[38px] items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 mediaMode === 'video'
                   ? 'bg-[var(--brand-orange)] font-display font-bold text-[var(--text-on-accent)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -545,7 +545,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                       type="button"
                       onClick={() => selectSlide(activeIndex - 1)}
                       aria-label="Fotografia anterior"
-                      className="hidden md:inline-flex absolute left-2.5 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-sm hover:bg-white hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
+                      className="hidden md:inline-flex absolute left-2.5 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full bg-white/90 border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-sm hover:bg-white hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
                     >
                       <ChevronLeft className="h-5 w-5" />
                     </button>
@@ -553,7 +553,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
                       type="button"
                       onClick={() => selectSlide(activeIndex + 1)}
                       aria-label="Fotografia seguinte"
-                      className="hidden md:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-white/90 border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-sm hover:bg-white hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
+                      className="hidden md:inline-flex absolute right-2.5 top-1/2 -translate-y-1/2 h-11 w-11 items-center justify-center rounded-full bg-white/90 border border-[var(--border-subtle)] text-[var(--text-primary)] shadow-sm hover:bg-white hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
                     >
                       <ChevronRight className="h-5 w-5" />
                     </button>
@@ -632,7 +632,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
             className="fixed inset-0 z-[100] flex flex-col bg-[#000000] text-white select-none"
           >
             {/* Topo dedicado: contador "1 de N" e botão "Fechar" sempre visíveis sem tapar a foto */}
-            <div className="shrink-0 flex h-14 items-center justify-between border-b border-white/10 bg-[#000000] px-4">
+            <div className="shrink-0 flex min-h-14 items-center justify-between border-b border-white/10 bg-[#000000] pt-[env(safe-area-inset-top,0px)] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))]">
               <span className="font-display text-sm font-semibold text-white tabular-nums">
                 {activeIndex + 1} de {product.images.length}
               </span>
@@ -713,17 +713,21 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ product }) => {
 
             {/* Indicador inferior discreto quando há várias fotos */}
             {product.images.length > 1 && (
-              <div className="shrink-0 flex items-center justify-center gap-2 bg-[#000000] py-3 px-4">
+              <div className="shrink-0 flex flex-wrap items-center justify-center gap-0.5 bg-[#000000] pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))]">
                 {product.images.map((_, idx) => (
                   <button
                     key={`${product.id}-fs-dot-${idx}`}
                     type="button"
                     onClick={() => selectSlide(idx, 'auto')}
                     aria-label={`Ir para fotografia ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${
-                      idx === activeIndex ? 'w-6 bg-[#FF8A00]' : 'w-2 bg-white/30 hover:bg-white/60'
-                    }`}
-                  />
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center cursor-pointer"
+                  >
+                    <span
+                      className={`h-2 rounded-full transition-all ${
+                        idx === activeIndex ? 'w-6 bg-[#FF8A00]' : 'w-2 bg-white/35 hover:bg-white/60'
+                      }`}
+                    />
+                  </button>
                 ))}
               </div>
             )}

@@ -29,9 +29,9 @@ export const MobileNavigation: React.FC = () => {
   return (
     <nav
       aria-label="Navegação rápida móvel"
-      className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] pb-safe"
+      className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border-subtle)] pb-safe px-safe"
     >
-      <div className="grid h-[62px] grid-cols-5 items-center px-0.5">
+      <div className="mx-auto grid h-[62px] max-w-3xl grid-cols-5 items-center px-0.5">
         <NavLink to="/" end className={tabClass}>
           <Home className="h-5 w-5" />
           <span className="truncate max-w-full">Início</span>

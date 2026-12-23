@@ -125,7 +125,7 @@ const HomeProductCard: React.FC<HomeProductCardProps> = React.memo(
                   {formatKz(product.oldPrice)}
                 </span>
               )}
-              <span className="font-display text-[14px] sm:text-lg font-extrabold text-[var(--text-primary)] leading-tight tabular-nums whitespace-nowrap">
+              <span className="font-display text-[13px] min-[380px]:text-[14px] sm:text-lg font-extrabold text-[var(--text-primary)] leading-tight tabular-nums whitespace-nowrap">
                 {formatKz(product.price)}
               </span>
             </div>
@@ -143,7 +143,7 @@ const HomeProductCard: React.FC<HomeProductCardProps> = React.memo(
                   ? `Limite de stock atingido no carrinho para ${product.name}`
                   : `Adicionar ${product.name} ao carrinho`
               }
-              className={`inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl px-3 font-display text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all ${
+              className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-2 sm:px-3 font-display text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap transition-all ${
                 !canAddNow || stockLimitReached
                   ? 'bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-not-allowed'
                   : justAdded
@@ -331,21 +331,21 @@ export const HomePage: React.FC = () => {
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="O que procuras hoje?"
           autoComplete="off"
-          className="min-h-[48px] w-full flex-1 bg-transparent py-2.5 pr-2 text-sm sm:text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
+          className="min-h-[48px] w-full flex-1 bg-transparent py-2.5 pr-2 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none"
         />
         {searchQuery.trim().length > 0 && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label="Limpar pesquisa"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         )}
         <button
           type="submit"
-          className="mr-1.5 inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-bercali-gradient px-3.5 sm:px-4 font-display text-xs font-extrabold text-[var(--text-on-accent)] whitespace-nowrap transition-transform active:scale-95 cursor-pointer"
+          className="mr-1 inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-bercali-gradient px-3.5 sm:px-4 font-display text-xs font-extrabold text-[var(--text-on-accent)] whitespace-nowrap transition-transform active:scale-95 cursor-pointer"
         >
           Procurar
         </button>
@@ -396,7 +396,7 @@ export const HomePage: React.FC = () => {
                   setActiveTab(tab.id);
                 }
               }}
-              className={`min-h-[42px] rounded-xl px-2 font-display text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[44px] rounded-xl px-2 font-display text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
                 isSelected
                   ? 'bg-[var(--bg-surface)] text-[var(--brand-orange-text)] shadow-sm'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -479,7 +479,7 @@ export const HomePage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowRecentlyViewed(false)}
-              className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               Fechar
             </button>
@@ -489,7 +489,7 @@ export const HomePage: React.FC = () => {
               Os produtos que abrires vão aparecer aqui automaticamente.
             </p>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
               {recentlyViewedProducts.map((product) => (
                 <HomeProductCard
                   key={`recent-${product.id}`}
@@ -531,7 +531,7 @@ export const HomePage: React.FC = () => {
             type="button"
             onClick={() => handleSelectCategoryChip('all')}
             aria-pressed={normalizedSelectedCategory === 'all' && activeTab === 'all'}
-            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               normalizedSelectedCategory === 'all' && activeTab === 'all'
                 ? 'bg-[var(--brand-orange)] font-display font-bold text-[var(--text-on-accent)] shadow-sm'
                 : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)]'
@@ -559,7 +559,7 @@ export const HomePage: React.FC = () => {
                 type="button"
                 onClick={() => handleSelectCategoryChip(cat.slug)}
                 aria-pressed={isActive}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-[var(--brand-orange)] font-display font-bold text-[var(--text-on-accent)] shadow-sm'
                     : 'bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)]'
@@ -588,7 +588,7 @@ export const HomePage: React.FC = () => {
           <button
             type="button"
             onClick={() => void refreshCatalog()}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3.5 py-1.5 font-display text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer shrink-0"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3.5 py-1.5 font-display text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer shrink-0"
           >
             <RefreshCw className="h-3.5 w-3.5 text-[var(--brand-orange-text)]" />
             <span>Tentar novamente</span>
@@ -628,7 +628,7 @@ export const HomePage: React.FC = () => {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="font-display text-xs font-bold text-[var(--brand-orange-text)] hover:underline whitespace-nowrap cursor-pointer"
+              className="inline-flex min-h-[44px] items-center px-1 font-display text-xs font-bold text-[var(--brand-orange-text)] hover:underline whitespace-nowrap cursor-pointer"
             >
               Limpar filtros
             </button>
@@ -639,7 +639,7 @@ export const HomePage: React.FC = () => {
           <div
             role="status"
             aria-label="A carregar catálogo de produtos"
-            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5"
+            className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5"
           >
             {[0, 1, 2, 3].map((idx) => (
               <div
@@ -686,7 +686,7 @@ export const HomePage: React.FC = () => {
             onRetry={() => void refreshCatalog()}
           />
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
             {displayedCatalogProducts.map((product, idx) => (
               <HomeProductCard
                 key={product.id}

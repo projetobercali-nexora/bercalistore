@@ -13,8 +13,8 @@ export const InstallPrompt: React.FC = () => {
 
   const isProductDetail = location.pathname.startsWith('/produto/');
   const floatingBottomClass = isProductDetail
-    ? 'bottom-[calc(136px+env(safe-area-inset-bottom,0px))] md:bottom-24'
-    : 'bottom-[calc(72px+env(safe-area-inset-bottom,0px))] md:bottom-6';
+    ? 'bottom-[calc(138px+env(safe-area-inset-bottom,0px))] lg:bottom-24'
+    : 'bottom-[calc(72px+env(safe-area-inset-bottom,0px))] lg:bottom-6';
 
   return (
     <aside
@@ -35,7 +35,7 @@ export const InstallPrompt: React.FC = () => {
         <button
           type="button"
           onClick={() => void applyUpdate()}
-          className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand-orange)] px-3.5 py-2 font-display text-xs font-bold uppercase text-[var(--text-on-accent)] hover:bg-[var(--brand-yellow)] transition-colors cursor-pointer"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--brand-orange)] px-3.5 py-2 font-display text-xs font-bold uppercase text-[var(--text-on-accent)] hover:bg-[var(--brand-yellow)] transition-colors cursor-pointer"
         >
           <RefreshCw className="h-3.5 w-3.5 shrink-0" />
           <span>Atualizar</span>

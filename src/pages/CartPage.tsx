@@ -19,7 +19,7 @@ export const CartPage: React.FC = () => {
   const { isStoreActive, storeSettings } = useCatalog();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       <div>
         <SpeedLinesDivider className="mb-2.5" />
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">

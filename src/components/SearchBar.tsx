@@ -39,7 +39,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
           type="button"
           onClick={() => onChange('')}
           aria-label="Limpar pesquisa"
-          className="absolute inset-y-0 right-1 my-auto inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          className="absolute inset-y-0 right-1 my-auto inline-flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>

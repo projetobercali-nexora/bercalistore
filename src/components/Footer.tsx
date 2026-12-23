@@ -10,8 +10,8 @@ export const Footer: React.FC = () => {
     <footer
       className={`mt-10 border-t border-[var(--border-subtle)] bg-[var(--bg-page)] ${
         isProductDetail
-          ? 'pb-[calc(132px+env(safe-area-inset-bottom,0px))] md:pb-20'
-          : 'pb-[calc(76px+env(safe-area-inset-bottom,0px))] md:pb-6'
+          ? 'pb-[calc(132px+env(safe-area-inset-bottom,0px))] lg:pb-24'
+          : 'pb-[calc(76px+env(safe-area-inset-bottom,0px))] lg:pb-8'
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-5 text-center sm:text-left">
@@ -22,7 +22,7 @@ export const Footer: React.FC = () => {
             </p>
           </div>
         )}
-        <p className="text-xs text-[var(--text-secondary)]">© 2026 Bercali Store. · v1.3</p>
+        <p className="text-xs text-[var(--text-secondary)]">© 2026 Bercali Store. · v1.4</p>
       </div>
     </footer>
   );

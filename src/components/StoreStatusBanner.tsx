@@ -71,7 +71,7 @@ export const StoreStatusBanner: React.FC = () => {
           type="button"
           onClick={() => setDismissedPromoText(promo.text)}
           aria-label="Fechar aviso promocional"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-black/5 hover:text-[var(--text-primary)] cursor-pointer"
+          className="inline-flex min-h-[44px] min-w-[44px] -mr-2 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-black/5 hover:text-[var(--text-primary)] cursor-pointer"
         >
           <X className="h-3.5 w-3.5" />
         </button>

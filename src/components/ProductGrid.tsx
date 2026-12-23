@@ -29,7 +29,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
       <div
         role="status"
         aria-label="A carregar catálogo de produtos"
-        className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6"
+        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5"
       >
         {[0, 1, 2, 3].map((idx) => (
           <div
@@ -120,7 +120,7 @@ export const ProductGrid: React.FC<ProductGridProps> = ({
   }
 
   return (
-    <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5 lg:gap-6">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
       {products.map((product, idx) => (
         <ProductCard key={product.id} product={product} priority={idx === 0} />
       ))}

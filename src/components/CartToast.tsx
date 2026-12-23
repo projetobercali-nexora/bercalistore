@@ -17,8 +17,8 @@ export const CartToast: React.FC = () => {
       aria-live="polite"
       className={`fixed ${
         isProductDetail
-          ? 'bottom-[calc(136px+env(safe-area-inset-bottom,0px))] md:bottom-24'
-          : 'bottom-[calc(72px+env(safe-area-inset-bottom,0px))] md:bottom-6'
+          ? 'bottom-[calc(138px+env(safe-area-inset-bottom,0px))] lg:bottom-24'
+          : 'bottom-[calc(72px+env(safe-area-inset-bottom,0px))] lg:bottom-6'
       } right-4 left-4 max-w-sm mx-auto sm:mx-0 sm:left-auto sm:w-96 z-40 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-elevated)]`}
     >
       <div className="flex items-start gap-3">
@@ -49,7 +49,7 @@ export const CartToast: React.FC = () => {
           type="button"
           onClick={dismissFeedback}
           aria-label="Fechar aviso do carrinho"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+          className="inline-flex min-h-[44px] min-w-[44px] -mr-2 -mt-2 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>

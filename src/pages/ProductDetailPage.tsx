@@ -241,7 +241,7 @@ export const ProductDetailPage: React.FC = () => {
               navigate('/catalogo');
             }
           }}
-          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[var(--text-primary)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[var(--text-primary)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Voltar</span>
@@ -357,9 +357,9 @@ export const ProductDetailPage: React.FC = () => {
                   onClick={() => {
                     trackMetaContact(product.name);
                   }}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:border-[var(--status-available)] hover:text-[var(--status-available)] transition-colors whitespace-nowrap"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2.5 text-center text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:border-[var(--status-available)] hover:text-[var(--status-available)] transition-colors"
                 >
-                  <MessageCircle className="h-4 w-4 text-[var(--status-available)]" />
+                  <MessageCircle className="h-4 w-4 shrink-0 text-[var(--status-available)]" />
                   <span>Falar no WhatsApp sobre este produto</span>
                 </a>
               )}
@@ -403,7 +403,7 @@ export const ProductDetailPage: React.FC = () => {
                 </p>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={handleAddToCart}
@@ -449,9 +449,9 @@ export const ProductDetailPage: React.FC = () => {
                   onClick={() => {
                     trackMetaContact(product.name);
                   }}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:border-[var(--status-available)] hover:text-[var(--status-available)] transition-colors whitespace-nowrap"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2.5 text-center text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:border-[var(--status-available)] hover:text-[var(--status-available)] transition-colors"
                 >
-                  <MessageCircle className="h-4 w-4 text-[var(--status-available)]" />
+                  <MessageCircle className="h-4 w-4 shrink-0 text-[var(--status-available)]" />
                   <span>Perguntar sobre este produto no WhatsApp</span>
                 </a>
               )}
@@ -471,9 +471,9 @@ export const ProductDetailPage: React.FC = () => {
                   onClick={() => {
                     trackMetaContact(product.name);
                   }}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:border-[var(--status-available)] hover:text-[var(--status-available)] transition-colors whitespace-nowrap"
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2.5 text-center text-xs sm:text-sm font-medium text-[var(--text-primary)] hover:border-[var(--status-available)] hover:text-[var(--status-available)] transition-colors"
                 >
-                  <MessageCircle className="h-4 w-4 text-[var(--status-available)]" />
+                  <MessageCircle className="h-4 w-4 shrink-0 text-[var(--status-available)]" />
                   <span>Pedir informação de reposição no WhatsApp</span>
                 </a>
               )}
@@ -521,7 +521,7 @@ export const ProductDetailPage: React.FC = () => {
       {/* Barra fixa no fundo (acima da navegação inferior no telemóvel) sempre visível ao fazer scroll */}
       <div
         aria-label="Barra rápida de compra"
-        className="fixed left-0 right-0 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] md:bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(23,23,23,0.06)]"
+        className="fixed left-0 right-0 bottom-[calc(62px+env(safe-area-inset-bottom,0px))] lg:bottom-0 lg:pb-safe px-safe z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(23,23,23,0.06)]"
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-6 lg:px-8 py-2.5">
           <div className="shrink-0 flex flex-col">

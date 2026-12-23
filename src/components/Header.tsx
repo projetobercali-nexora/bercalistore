@@ -50,20 +50,20 @@ export const Header: React.FC = () => {
   return (
     <>
       <header className="sticky top-0 z-40 w-full bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] pt-safe">
-        <div className="mx-auto flex h-[60px] md:h-20 max-w-7xl items-center justify-between gap-4 md:gap-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-[60px] lg:h-20 max-w-7xl items-center justify-between gap-4 lg:gap-6 xl:gap-8 px-4 sm:px-6 lg:px-8">
           {/* Zona 1: Logotipo original protegido em caixa preta arredondada */}
           <Link
             to="/"
             aria-label="Bercali Store — Ir para a página inicial"
-            className="inline-flex items-center shrink-0 rounded-xl"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center shrink-0 rounded-xl"
           >
             <BrandLogo size="header" />
           </Link>
 
-          {/* Zona 2: Navegação horizontal limpa (Tablet & Desktop) */}
+          {/* Zona 2: Navegação horizontal limpa (Computador 1024px+) */}
           <nav
             aria-label="Navegação principal"
-            className="hidden md:flex items-center gap-7"
+            className="hidden lg:flex items-center gap-5 xl:gap-7"
           >
             <NavLink to="/" end className={navLinkClass}>
               Início
@@ -131,7 +131,7 @@ export const Header: React.FC = () => {
               aria-expanded={mobileMenuOpen}
               aria-controls="bercali-mobile-drawer"
               aria-label={mobileMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
-              className="inline-flex md:hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+              className="inline-flex lg:hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-6 w-6 text-[var(--text-primary)]" /> : <Menu className="h-6 w-6 text-[var(--text-primary)]" />}
             </button>
@@ -142,7 +142,7 @@ export const Header: React.FC = () => {
       {/* Menu móvel intuitivo com abertura e fecho funcionais */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 md:hidden bg-black/45 backdrop-blur-xs"
+          className="fixed inset-0 z-50 lg:hidden bg-black/45 backdrop-blur-xs"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
@@ -150,7 +150,7 @@ export const Header: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Menu de navegação móvel"
-            className="ml-auto flex h-full w-full max-w-xs flex-col bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] p-5 shadow-2xl overflow-y-auto"
+            className="ml-auto flex h-full w-full max-w-xs flex-col bg-[var(--bg-surface)] border-l border-[var(--border-subtle)] px-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] shadow-2xl overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">

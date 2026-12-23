@@ -219,10 +219,10 @@ export const AccountPage: React.FC = () => {
   };
 
   const inputBase =
-    'min-h-[46px] w-full rounded-xl bg-[var(--bg-surface)] border border-[var(--border-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/80 focus:border-[var(--brand-orange)] focus:outline-none transition-colors';
+    'min-h-[46px] w-full rounded-xl bg-[var(--bg-surface)] border border-[var(--border-input)] px-3.5 py-2.5 text-base text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/80 focus:border-[var(--brand-orange)] focus:outline-none transition-colors';
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8">
       <header className="space-y-2">
         <SpeedLinesDivider className="mb-1" />
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)]">
@@ -286,8 +286,10 @@ export const AccountPage: React.FC = () => {
         )}
       </section>
 
+      {/* 2 & 3. Meus dados + Minhas compras (em duas colunas no computador, mantendo a ordem no telemóvel) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       {/* 2. Meus dados */}
-      <section aria-labelledby="sec-meus-dados" className="space-y-3">
+      <section aria-labelledby="sec-meus-dados" className="lg:col-span-6 space-y-3">
         <div>
           <h2
             id="sec-meus-dados"
@@ -447,7 +449,7 @@ export const AccountPage: React.FC = () => {
       </section>
 
       {/* 3. Minhas compras e estado privado por código secreto */}
-      <section aria-labelledby="sec-minhas-compras" className="space-y-3">
+      <section aria-labelledby="sec-minhas-compras" className="lg:col-span-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Package className="h-5 w-5 text-[var(--brand-orange-text)]" aria-hidden="true" />
@@ -464,7 +466,7 @@ export const AccountPage: React.FC = () => {
               type="button"
               disabled={statusLoading}
               onClick={() => void refreshOrderStatuses(orders)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-display text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-orange)] transition-colors cursor-pointer disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-3.5 py-2 font-display text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-orange)] transition-colors cursor-pointer disabled:opacity-60"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 text-[var(--brand-orange-text)] ${
@@ -614,7 +616,7 @@ export const AccountPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleReorder(order)}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-bercali-gradient px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wide text-[var(--text-on-accent)] shadow-sm transition-transform active:scale-95 cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-bercali-gradient px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wide text-[var(--text-on-accent)] shadow-sm transition-transform active:scale-95 cursor-pointer"
                     >
                       <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                       <span>Comprar outra vez</span>
@@ -626,6 +628,7 @@ export const AccountPage: React.FC = () => {
           </div>
         )}
       </section>
+      </div>
 
       {/* 4. Apagar os meus dados */}
       <section aria-labelledby="sec-privacidade" className="pt-2 border-t border-[var(--border-subtle)] space-y-3">
@@ -663,14 +666,14 @@ export const AccountPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleConfirmDeleteData}
-                className="inline-flex min-h-[42px] items-center justify-center rounded-xl bg-[var(--status-error)] px-4 py-2 font-display text-xs font-bold uppercase text-white cursor-pointer"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[var(--status-error)] px-4 py-2 font-display text-xs font-bold uppercase text-white cursor-pointer"
               >
                 Sim, apagar tudo
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDeleteOpen(false)}
-                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2 font-display text-xs font-bold text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface)] px-4 py-2 font-display text-xs font-bold text-[var(--text-primary)] cursor-pointer"
               >
                 Cancelar
               </button>

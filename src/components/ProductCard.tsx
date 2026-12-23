@@ -82,10 +82,10 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product, pr
       </Link>
 
       {/* Corpo do cartão */}
-      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-4">
         {/* Metadados limpos sem cápsulas estáticas */}
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-          <span className="text-[var(--text-secondary)] truncate max-w-[140px]">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs">
+          <span className="text-[var(--text-secondary)] truncate max-w-full">
             {product.category}
           </span>
           <span aria-hidden="true" className="text-[var(--text-secondary)]">
@@ -121,7 +121,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product, pr
               {formatKz(product.oldPrice)}
             </span>
           )}
-          <span className="font-display text-[15px] sm:text-lg font-extrabold text-[var(--text-primary)] leading-tight tabular-nums whitespace-nowrap">
+          <span className="font-display text-[13px] min-[380px]:text-[15px] sm:text-lg font-extrabold text-[var(--text-primary)] leading-tight tabular-nums whitespace-nowrap">
             {formatKz(product.price)}
           </span>
         </div>
@@ -141,7 +141,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product, pr
                 ? `Limite de stock atingido no carrinho para ${product.name}`
                 : `Adicionar ${product.name} ao carrinho`
             }
-            className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-display text-xs font-bold uppercase tracking-wide whitespace-nowrap transition-colors ${
+            className={`inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg px-2 sm:px-3 py-2 font-display text-[11px] sm:text-xs font-bold uppercase tracking-wide whitespace-nowrap transition-colors ${
               !canAddNow || stockLimitReached
                 ? 'bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)] cursor-not-allowed'
                 : justAdded
@@ -154,7 +154,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product, pr
             ) : !purchasable ? (
               <span>{status === 'out_of_stock' ? 'Esgotado' : 'Indisponível'}</span>
             ) : stockLimitReached ? (
-              <span>Máx. no carrinho</span>
+              <span>Máx.</span>
             ) : justAdded ? (
               <>
                 <Check className="h-4 w-4 shrink-0" />
@@ -170,7 +170,7 @@ export const ProductCard: React.FC<ProductCardProps> = React.memo(({ product, pr
 
           <Link
             to={`/produto/${product.slug}`}
-            className="inline-flex min-h-[42px] w-full items-center justify-center rounded-lg border border-[var(--border-input)] bg-[var(--bg-surface)] px-3 py-2 font-display text-xs font-bold uppercase tracking-wide text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors whitespace-nowrap"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg border border-[var(--border-input)] bg-[var(--bg-surface)] px-2 sm:px-3 py-2 font-display text-[11px] sm:text-xs font-bold uppercase tracking-wide text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors whitespace-nowrap"
           >
             Ver detalhes
           </Link>

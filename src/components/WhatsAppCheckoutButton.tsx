@@ -303,7 +303,7 @@ export const WhatsAppCheckoutButton: React.FC<WhatsAppCheckoutButtonProps> = ({
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => void handleConfirmOrder()}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-display text-[11px] font-bold uppercase text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-display text-[11px] font-bold uppercase text-[var(--text-primary)] hover:border-[var(--brand-orange)] hover:text-[var(--brand-orange-text)] transition-colors cursor-pointer disabled:opacity-60"
               >
                 <RefreshCw className="h-3.5 w-3.5 text-[var(--brand-orange-text)]" />
                 <span>Tentar novamente</span>
