@@ -27,6 +27,9 @@ const CheckoutPage = lazy(() =>
 const LegalPage = lazy(() =>
   import('./pages/LegalPage').then((m) => ({ default: m.LegalPage }))
 );
+const AccountPage = lazy(() =>
+  import('./pages/AccountPage').then((m) => ({ default: m.AccountPage }))
+);
 
 const ScrollToTopOnNavigate: React.FC = () => {
   const { pathname } = useLocation();
@@ -76,6 +79,7 @@ export function App() {
                   <Route path="/carrinho" element={<CartPage />} />
                   <Route path="/finalizar" element={<CheckoutPage />} />
                   <Route path="/informacoes" element={<StoreInfoPage />} />
+                  <Route path="/minha-conta" element={<AccountPage />} />
                   <Route path="/privacidade" element={<LegalPage mode="privacy" />} />
                   <Route path="/termos" element={<LegalPage mode="terms" />} />
                   <Route path="*" element={<NotFoundPage />} />

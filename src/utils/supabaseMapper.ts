@@ -22,6 +22,7 @@ import {
   normalizeWhatsAppNumber,
   resolveOfficialWhatsAppFromCompanyProfile,
 } from './checkout';
+import { parseAnnouncementsSettingValue } from './account';
 import { isProductPurchasable, slugifyCategory } from './format';
 
 export const PRODUCT_MEDIA_BUCKET = 'product-media';
@@ -219,6 +220,7 @@ export function createDefaultPublicStoreSettings(): PublicStoreSettings {
     deliveryFeeRules: [...DELIVERY_FEE_RULES],
     promoBanner: null,
     heroConfig: null,
+    announcements: [],
   };
 }
 
@@ -1270,6 +1272,11 @@ export function extractPublicStoreSettings(
         ? row.value
         : row.config_value;
     const val = parseMaybeJson(rawSettingVal);
+
+    if (key === 'announcements') {
+      result.announcements = parseAnnouncementsSettingValue(val);
+      continue;
+    }
 
     if (typeof val === 'object' && val !== null && !Array.isArray(val)) {
       const obj = val as Record<string, unknown>;

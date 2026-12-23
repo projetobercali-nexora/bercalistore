@@ -115,6 +115,15 @@ export interface StoreHeroConfig {
   bannerImageUrl?: string;
 }
 
+export interface StoreAnnouncement {
+  id: string;
+  title: string;
+  message: string;
+  date?: string;
+  expiresAt?: string;
+  type?: 'info' | 'promo' | 'alert';
+}
+
 export interface PublicStoreSettings {
   brandName: string;
   slogan: string;
@@ -139,6 +148,7 @@ export interface PublicStoreSettings {
   deliveryFeeRules: DeliveryFeeRule[];
   promoBanner: StorePromoBanner | null;
   heroConfig: StoreHeroConfig | null;
+  announcements: StoreAnnouncement[];
 }
 
 export type AllowedMetaPixelEvent =
@@ -178,3 +188,50 @@ export interface OrderSubmissionResult {
   verifiedSummary?: OrderSummaryCalculation;
   storeSettings?: PublicStoreSettings;
 }
+
+export interface SavedCustomerProfile {
+  fullName: string;
+  phone: string;
+  deliveryZone: string;
+  deliveryZoneId: string | null;
+  province: string;
+  municipality: string;
+  neighborhood: string;
+  addressReference: string;
+  updatedAt: string;
+}
+
+export interface PurchasedOrderItemSnapshot {
+  productId: string;
+  name: string;
+  slug: string;
+  sku?: string;
+  image: string | null;
+  unitPriceKz: number;
+  quantity: number;
+  lineTotalKz: number;
+}
+
+export interface StoredOrderRecord {
+  orderNumber: string;
+  orderId?: string;
+  trackingToken: string;
+  createdAt: string;
+  items: PurchasedOrderItemSnapshot[];
+  productsSubtotalKz: number;
+  deliveryFeeKz: number | null;
+  deliveryLabel: string;
+  estimatedTotalKz: number | null;
+  province: string;
+  status?: string | null;
+  paymentStatus?: string | null;
+  statusUpdatedAt?: string | null;
+}
+
+export interface RemoteOrderStatusEntry {
+  orderNumber: string;
+  status: string;
+  paymentStatus: string | null;
+  updatedAt: string | null;
+}
+

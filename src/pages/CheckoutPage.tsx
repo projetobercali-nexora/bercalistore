@@ -21,6 +21,14 @@ import type {
   CustomerCheckoutData,
   DeliveryFeeRule,
 } from '../types/store';
+import { registerOrderTrackingToken } from '../services/storefrontApi';
+import {
+  appendStoredOrder,
+  buildPrefilledCheckoutFromProfile,
+  createStoredOrderRecord,
+  generateOrderTrackingToken,
+  readSavedCustomerProfile,
+} from '../utils/account';
 import {
   calculateOrderSummary,
   clearConfirmedOrderFromSession,
@@ -68,15 +76,38 @@ export const CheckoutPage: React.FC = () => {
     isStoreActive,
     loading: catalogLoading,
   } = useCatalog();
-  const [customer, setCustomer] = useState<CustomerCheckoutData>(INITIAL_CUSTOMER);
+  const [customer, setCustomer] = useState<CustomerCheckoutData>(() =>
+    buildPrefilledCheckoutFromProfile(INITIAL_CUSTOMER, readSavedCustomerProfile(), [])
+  );
   const [touchedSubmit, setTouchedSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<StoredConfirmedOrderSession | null>(() =>
     items.length === 0 ? readConfirmedOrderFromSession() : null
   );
   const trackedInitiateCheckoutRef = useRef(false);
+  const appliedSavedZoneRef = useRef(false);
 
   const brandName = storeSettings.brandName || STORE_CONFIG.brandName;
+
+  useEffect(() => {
+    if (catalogLoading || appliedSavedZoneRef.current || deliveryFeeRules.length === 0) return;
+    const savedProfile = readSavedCustomerProfile();
+    if (!savedProfile) {
+      appliedSavedZoneRef.current = true;
+      return;
+    }
+    setCustomer((prev) => {
+      if (prev.province.trim() || (prev.deliveryZone ?? '').trim()) return prev;
+      const prefilled = buildPrefilledCheckoutFromProfile(prev, savedProfile, deliveryFeeRules);
+      return {
+        ...prev,
+        deliveryZone: prefilled.deliveryZone,
+        deliveryZoneId: prefilled.deliveryZoneId,
+        province: prefilled.province,
+      };
+    });
+    appliedSavedZoneRef.current = true;
+  }, [catalogLoading, deliveryFeeRules]);
 
   useEffect(() => {
     if (items.length > 0 && !confirmedOrder) {
@@ -208,6 +239,21 @@ export const CheckoutPage: React.FC = () => {
       whatsappUrl: result.whatsappUrl,
     };
 
+    try {
+      const trackingToken = generateOrderTrackingToken();
+      const record = createStoredOrderRecord({
+        orderNumber: result.orderNumber,
+        orderId: result.orderId,
+        trackingToken,
+        summary: result.summary,
+        province: customer.province,
+      });
+      appendStoredOrder(record);
+      void registerOrderTrackingToken(result.orderId, result.orderNumber, trackingToken);
+    } catch {
+      // Não impede a conclusão da encomenda se o armazenamento local estiver bloqueado
+    }
+
     saveConfirmedOrderToSession(sessionOrder);
 
     if (result.whatsappUrl) {
@@ -279,6 +325,21 @@ export const CheckoutPage: React.FC = () => {
               Pedido registado. A equipa vai contactar-te no número indicado
             </p>
           )}
+
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <Link
+              to="/minha-conta"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl bg-bercali-gradient px-5 py-2.5 font-display text-xs font-extrabold uppercase text-[var(--text-on-accent)] shadow-sm"
+            >
+              Ver em Minha conta
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl border border-[var(--border-input)] bg-[var(--bg-subtle)] px-5 py-2.5 font-display text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--brand-orange)] transition-colors"
+            >
+              Voltar à loja
+            </Link>
+          </div>
         </div>
       </div>
     );

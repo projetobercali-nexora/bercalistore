@@ -9,8 +9,10 @@ import type {
   ProductVideo,
   PublicMarketingSettings,
   PublicStoreSettings,
+  RemoteOrderStatusEntry,
   StoreCategory,
 } from '../types/store';
+import { isValidTrackingToken } from '../utils/account';
 import { hasValidationErrors, validateCheckoutForm } from '../utils/checkout';
 import {
   createDefaultMarketingSettings,
@@ -93,6 +95,9 @@ async function fetchStoreSettingsWithDeliveryZones(client: NonNullable<typeof su
       row.setting_key.trim().toLowerCase() === 'delivery_zones'
   );
 
+  const mergedRows = [...rows];
+  let clearedError = !baseRes.error;
+
   if (baseRes.error || !hasDeliveryZonesRow) {
     const zonesRes = await Promise.resolve(
       client
@@ -110,12 +115,42 @@ async function fetchStoreSettingsWithDeliveryZones(client: NonNullable<typeof su
     }));
 
     if (!zonesRes.error && zonesRes.data && typeof zonesRes.data === 'object') {
-      return {
-        ...baseRes,
-        error: null,
-        data: [...rows, zonesRes.data as unknown as SupabaseStoreSettingRow],
-      };
+      mergedRows.push(zonesRes.data as unknown as SupabaseStoreSettingRow);
+      clearedError = true;
     }
+  }
+
+  const hasAnnouncementsRow = mergedRows.some(
+    (row) =>
+      typeof row?.setting_key === 'string' &&
+      row.setting_key.trim().toLowerCase() === 'announcements'
+  );
+
+  if (!hasAnnouncementsRow) {
+    const annRes = await Promise.resolve(
+      client
+        .from('store_settings')
+        .select('setting_key, setting_value')
+        .eq('setting_key', 'announcements')
+        .maybeSingle()
+    ).catch(() => ({
+      data: null,
+      error: { code: 'ANNOUNCEMENTS_FETCH_FAILED', message: 'Falha ao ler announcements' },
+      status: 0,
+    }));
+
+    if (!annRes.error && annRes.data && typeof annRes.data === 'object') {
+      mergedRows.push(annRes.data as unknown as SupabaseStoreSettingRow);
+      clearedError = true;
+    }
+  }
+
+  if (clearedError && mergedRows.length > rows.length) {
+    return {
+      ...baseRes,
+      error: null,
+      data: mergedRows,
+    };
   }
 
   return baseRes;
@@ -998,4 +1033,99 @@ export async function submitOrderToSupabase(
   inFlightOrderSubmissions.set(submissionSignature, executionPromise);
   return executionPromise;
 }
+
+/**
+ * Regista no servidor apenas o hash SHA-256 do código secreto aleatório do cliente
+ * para permitir consultar o estado da encomenda sem nunca abrir `public.orders`.
+ * Não bloqueia nem falha o checkout caso a migração SQL aditiva ainda não tenha sido aplicada.
+ */
+export async function registerOrderTrackingToken(
+  orderId: string | undefined,
+  orderNumber: string,
+  trackingToken: string
+): Promise<{ ok: boolean; unavailable?: boolean }> {
+  if (!supabase || !orderId || !orderNumber.trim() || !isValidTrackingToken(trackingToken)) {
+    return { ok: false, unavailable: !supabase };
+  }
+  try {
+    const { data, error } = await supabase.rpc('register_order_tracking_token', {
+      p_order_id: orderId.trim(),
+      p_order_number: orderNumber.trim(),
+      p_tracking_token: trackingToken.trim(),
+    });
+    if (error) {
+      return {
+        ok: false,
+        unavailable: error.code === '42883' || error.code === 'PGRST202' || error.code === '42P01',
+      };
+    }
+    return { ok: Boolean(data) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
+ * Consulta o estado atual das encomendas EXCLUSIVAMENTE através dos códigos secretos
+ * guardados no telemóvel do cliente (nunca pelo telefone, nunca lendo `public.orders`).
+ */
+export async function fetchOrderStatusesByTokens(tokens: readonly string[]): Promise<{
+  statuses: RemoteOrderStatusEntry[];
+  unavailable: boolean;
+  error: string | null;
+}> {
+  const validTokens = Array.from(
+    new Set(tokens.filter((t) => isValidTrackingToken(t)).map((t) => t.trim()))
+  ).slice(0, 50);
+
+  if (validTokens.length === 0) {
+    return { statuses: [], unavailable: false, error: null };
+  }
+
+  if (!supabase) {
+    return { statuses: [], unavailable: true, error: null };
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('get_orders_status_by_tokens', {
+      p_tokens: validTokens,
+    });
+    if (error) {
+      const missingRpc =
+        error.code === '42883' || error.code === 'PGRST202' || error.code === '42P01';
+      return {
+        statuses: [],
+        unavailable: missingRpc,
+        error: missingRpc
+          ? null
+          : 'Não foi possível atualizar o estado das encomendas neste momento.',
+      };
+    }
+
+    const rows = Array.isArray(data) ? data : [];
+    const statuses: RemoteOrderStatusEntry[] = [];
+    for (const row of rows) {
+      if (typeof row !== 'object' || row === null) continue;
+      const rec = row as Record<string, unknown>;
+      const orderNumber = typeof rec.order_number === 'string' ? rec.order_number.trim() : '';
+      const status = typeof rec.status === 'string' ? rec.status.trim() : '';
+      if (!orderNumber || !status) continue;
+      statuses.push({
+        orderNumber,
+        status,
+        paymentStatus: typeof rec.payment_status === 'string' ? rec.payment_status.trim() : null,
+        updatedAt: typeof rec.updated_at === 'string' ? rec.updated_at.trim() : null,
+      });
+    }
+
+    return { statuses, unavailable: false, error: null };
+  } catch {
+    return {
+      statuses: [],
+      unavailable: false,
+      error: 'Não foi possível atualizar o estado das encomendas neste momento.',
+    };
+  }
+}
+
 

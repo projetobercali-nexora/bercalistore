@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Info, Menu, MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
+import { Info, Menu, MessageCircle, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
 import { useCartCount } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
@@ -73,6 +73,9 @@ export const Header: React.FC = () => {
             </NavLink>
             <NavLink to="/categorias" className={navLinkClass}>
               Categorias
+            </NavLink>
+            <NavLink to="/minha-conta" className={navLinkClass}>
+              Minha conta
             </NavLink>
             <NavLink to="/informacoes" className={navLinkClass}>
               Informações
@@ -189,6 +192,13 @@ export const Header: React.FC = () => {
                 <span className="font-display text-sm font-bold text-[var(--brand-orange-text)] tabular-nums">
                   {totalItemsCount} {totalItemsCount === 1 ? 'item' : 'itens'}
                 </span>
+              </Link>
+              <Link
+                to="/minha-conta"
+                className="flex min-h-[46px] items-center gap-2.5 rounded-lg px-3.5 text-base font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <UserRound className="h-5 w-5 shrink-0 text-[var(--brand-orange-text)]" aria-hidden="true" />
+                <span>Minha conta</span>
               </Link>
               <Link
                 to="/informacoes"

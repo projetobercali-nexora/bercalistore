@@ -27,6 +27,7 @@ import { generateOrderNumber } from '../utils/supabaseMapper';
 
 export interface ConfirmedOrderResult {
   orderNumber: string;
+  orderId?: string;
   whatsappUrl: string;
   whatsappMessage: string;
   summary: OrderSummaryCalculation;
@@ -188,6 +189,7 @@ export const WhatsAppCheckoutButton: React.FC<WhatsAppCheckoutButtonProps> = ({
       if (onOrderConfirmed) {
         onOrderConfirmed({
           orderNumber: finalOrderNumber,
+          orderId: res.orderId,
           whatsappUrl: finalWhatsappUrl,
           whatsappMessage: finalMessage,
           summary: finalSummary,

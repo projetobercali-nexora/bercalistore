@@ -18,6 +18,7 @@ import { SpeedLinesDivider } from '../components/SpeedLinesDivider';
 import { STORE_CONFIG } from '../config/store';
 import { useCart } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
+import { recordRecentlyViewedProduct } from '../utils/account';
 import { clampQuantityForProduct, getMaxAllowedQuantity } from '../utils/cart';
 import { getProductBySlug, getRelatedProducts } from '../utils/catalog';
 import { buildWhatsAppProductInquiryMessage, buildWhatsAppUrl } from '../utils/checkout';
@@ -84,6 +85,7 @@ export const ProductDetailPage: React.FC = () => {
 
   useEffect(() => {
     if (!product?.id) return;
+    recordRecentlyViewedProduct(product.id);
     void loadProductGallery(product.id, product.sku);
   }, [product?.id, product?.sku, loadProductGallery]);
 

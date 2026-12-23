@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Check,
-  Flame,
+  Clock,
   ImageOff,
+  LayoutGrid,
+  MessageCircle,
   RefreshCw,
   Search,
   ShieldCheck,
   ShoppingBag,
-  Tag,
   Truck,
   X,
 } from 'lucide-react';
@@ -18,6 +19,11 @@ import { useCartActions, useProductCartQuantity } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { Product } from '../types/store';
+import {
+  buildWhatsAppQuoteMessage,
+  readRecentlyViewedProductIds,
+  resolveRecentlyViewedProducts,
+} from '../utils/account';
 import { getMaxAllowedQuantity } from '../utils/cart';
 import {
   filterProducts,
@@ -25,6 +31,7 @@ import {
   getNewProducts,
   getPromotionalProducts,
 } from '../utils/catalog';
+import { buildWhatsAppUrl } from '../utils/checkout';
 import {
   calculateDiscountPercent,
   formatKz,
@@ -33,7 +40,7 @@ import {
   isProductPurchasable,
   slugifyCategory,
 } from '../utils/format';
-import { trackMetaSearch } from '../utils/metaPixel';
+import { trackMetaContact, trackMetaSearch } from '../utils/metaPixel';
 import { PUBLIC_MESSAGES } from '../utils/publicMessages';
 
 type CatalogTab = 'all' | 'new' | 'promos';
@@ -75,24 +82,24 @@ const HomeProductCard: React.FC<HomeProductCardProps> = React.memo(
         <Link
           to={`/produto/${product.slug}`}
           aria-label={`Ver detalhes de ${product.name}`}
-          className="relative flex h-44 sm:h-52 w-full shrink-0 items-center justify-center overflow-hidden bg-[var(--bg-subtle)] p-2"
+          className="relative flex aspect-square w-full shrink-0 items-center justify-center overflow-hidden bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]/70"
         >
           {mainImage ? (
             <img
               src={mainImage}
               alt={product.name}
               width={640}
-              height={480}
+              height={640}
               loading={priority ? 'eager' : 'lazy'}
               fetchPriority={priority ? 'high' : 'auto'}
               decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setImageError(true)}
-              className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+              className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 p-3 text-center">
-              <ImageOff className="h-6 w-6 text-[var(--text-secondary)]" aria-hidden="true" />
+            <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 bg-[var(--bg-subtle)] p-3 text-center">
+              <ImageOff className="h-7 w-7 text-[var(--text-secondary)]" aria-hidden="true" />
               <span className="text-[11px] font-medium text-[var(--text-secondary)]">Sem fotografia</span>
             </div>
           )}
@@ -174,6 +181,8 @@ export const HomePage: React.FC = () => {
     products,
     categories,
     storeSettings,
+    whatsappNumber,
+    hasWhatsApp,
     isStoreActive,
     loading,
     error,
@@ -183,8 +192,14 @@ export const HomePage: React.FC = () => {
   const debouncedSearchQuery = useDebouncedValue(searchQuery, 300);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [activeTab, setActiveTab] = useState<CatalogTab>('all');
+  const [showRecentlyViewed, setShowRecentlyViewed] = useState(false);
+  const [recentIds, setRecentIds] = useState<string[]>(() => readRecentlyViewedProductIds());
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const lastTrackedSearchRef = useRef<string>('');
+
+  useEffect(() => {
+    setRecentIds(readRecentlyViewedProductIds());
+  }, [products.length]);
 
   useEffect(() => {
     const trimmed = searchQuery.trim();
@@ -244,10 +259,24 @@ export const HomePage: React.FC = () => {
     }
   };
 
-  const handleToggleShortcutTab = (targetTab: Exclude<CatalogTab, 'all'>) => {
-    setSelectedCategory('all');
-    setSearchQuery('');
-    setActiveTab((prev) => (prev === targetTab && !isFiltering ? 'all' : targetTab));
+  const recentlyViewedProducts = useMemo(
+    () => resolveRecentlyViewedProducts(recentIds, products).slice(0, 6),
+    [recentIds, products]
+  );
+
+  const handleToggleRecentlyViewed = () => {
+    setRecentIds(readRecentlyViewedProductIds());
+    setShowRecentlyViewed((prev) => {
+      const next = !prev;
+      if (next) {
+        window.setTimeout(() => {
+          document
+            .getElementById('sec-vistos-recentemente')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
+      return next;
+    });
   };
 
   const handleSelectCategoryChip = (categorySlugOrAll: string) => {
@@ -258,6 +287,9 @@ export const HomePage: React.FC = () => {
   };
 
   const brandName = storeSettings.brandName || STORE_CONFIG.brandName;
+  const quoteWhatsappHref = hasWhatsApp
+    ? buildWhatsAppUrl(whatsappNumber, buildWhatsAppQuoteMessage(brandName))
+    : '';
 
   const heroConfig = storeSettings.heroConfig;
   const customHeroBannerUrl =
@@ -335,43 +367,140 @@ export const HomePage: React.FC = () => {
         </div>
       )}
 
-      {/* 3. Atalhos em cartões pequenos numa linha com scroll horizontal */}
+      {/* 3. Separadores principais: Produtos, Promoções e Novidades */}
+      <div
+        role="tablist"
+        aria-label="Secções do catálogo"
+        className="grid grid-cols-3 gap-1 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] p-1"
+      >
+        {(
+          [
+            { id: 'all', label: 'Produtos' },
+            { id: 'promos', label: 'Promoções' },
+            { id: 'new', label: 'Novidades' },
+          ] as Array<{ id: CatalogTab; label: string }>
+        ).map((tab) => {
+          const isSelected = !isFiltering && activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => {
+                if (tab.id === 'all') {
+                  handleResetFilters();
+                } else {
+                  setSelectedCategory('all');
+                  setSearchQuery('');
+                  setActiveTab(tab.id);
+                }
+              }}
+              className={`min-h-[42px] rounded-xl px-2 font-display text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-[var(--bg-surface)] text-[var(--brand-orange-text)] shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 4. Atalhos rápidos: Categorias, Pedir cotação e Vistos recentemente */}
       <nav
         aria-label="Atalhos rápidos da loja"
-        className="flex items-center gap-2.5 overflow-x-auto pb-0.5 -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 sm:gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="grid grid-cols-3 gap-2 sm:gap-3"
       >
-        <button
-          type="button"
-          onClick={() => handleToggleShortcutTab('promos')}
-          aria-pressed={!isFiltering && activeTab === 'promos'}
-          className={`flex min-h-[48px] shrink-0 items-center gap-2.5 rounded-2xl border px-3.5 py-2 shadow-[var(--shadow-card)] transition-colors whitespace-nowrap cursor-pointer ${
-            !isFiltering && activeTab === 'promos'
-              ? 'bg-[#FFFBEB] border-[#F59E0B] text-[var(--brand-orange-text)]'
-              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-orange)]'
-          }`}
+        <Link
+          to="/categorias"
+          className="flex min-h-[68px] sm:min-h-[56px] flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 sm:px-3.5 py-2.5 text-center sm:text-left shadow-[var(--shadow-card)] hover:border-[var(--brand-orange)] transition-colors"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[var(--brand-orange-text)]">
-            <Tag className="h-4 w-4" />
+          <LayoutGrid className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--brand-orange-text)] shrink-0" aria-hidden="true" />
+          <span className="font-display text-[11px] sm:text-sm font-bold text-[var(--text-primary)] leading-tight">
+            Categorias
           </span>
-          <span className="font-display text-xs sm:text-sm font-bold">Promoções</span>
-        </button>
+        </Link>
+
+        {quoteWhatsappHref ? (
+          <a
+            href={quoteWhatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackMetaContact('Pedir cotação Home')}
+            className="flex min-h-[68px] sm:min-h-[56px] flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 sm:px-3.5 py-2.5 text-center sm:text-left shadow-[var(--shadow-card)] hover:border-[var(--status-available)] transition-colors"
+          >
+            <MessageCircle className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--status-available)] shrink-0" aria-hidden="true" />
+            <span className="font-display text-[11px] sm:text-sm font-bold text-[var(--text-primary)] leading-tight">
+              Pedir cotação
+            </span>
+          </a>
+        ) : (
+          <Link
+            to="/informacoes"
+            className="flex min-h-[68px] sm:min-h-[56px] flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 sm:px-3.5 py-2.5 text-center sm:text-left shadow-[var(--shadow-card)] hover:border-[var(--brand-orange)] transition-colors"
+          >
+            <MessageCircle className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--brand-orange-text)] shrink-0" aria-hidden="true" />
+            <span className="font-display text-[11px] sm:text-sm font-bold text-[var(--text-primary)] leading-tight">
+              Pedir cotação
+            </span>
+          </Link>
+        )}
 
         <button
           type="button"
-          onClick={() => handleToggleShortcutTab('new')}
-          aria-pressed={!isFiltering && activeTab === 'new'}
-          className={`flex min-h-[48px] shrink-0 items-center gap-2.5 rounded-2xl border px-3.5 py-2 shadow-[var(--shadow-card)] transition-colors whitespace-nowrap cursor-pointer ${
-            !isFiltering && activeTab === 'new'
+          onClick={handleToggleRecentlyViewed}
+          aria-expanded={showRecentlyViewed}
+          className={`flex min-h-[68px] sm:min-h-[56px] flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 rounded-2xl border px-2 sm:px-3.5 py-2.5 text-center sm:text-left shadow-[var(--shadow-card)] transition-colors cursor-pointer ${
+            showRecentlyViewed
               ? 'bg-[#FFF7ED] border-[var(--brand-orange)] text-[var(--brand-orange-text)]'
               : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--brand-orange)]'
           }`}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FFF7ED] text-[var(--brand-orange-text)]">
-            <Flame className="h-4 w-4" />
+          <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--brand-orange-text)] shrink-0" aria-hidden="true" />
+          <span className="font-display text-[11px] sm:text-sm font-bold leading-tight">
+            Vistos recentemente
           </span>
-          <span className="font-display text-xs sm:text-sm font-bold">Novidades</span>
         </button>
       </nav>
+
+      {/* Secção expansível de Vistos recentemente */}
+      {showRecentlyViewed && (
+        <section
+          id="sec-vistos-recentemente"
+          aria-label="Produtos vistos recentemente"
+          className="scroll-mt-20 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 sm:p-5 shadow-[var(--shadow-card)] space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm sm:text-base font-bold text-[var(--text-primary)]">
+              Vistos recentemente
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowRecentlyViewed(false)}
+              className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              Fechar
+            </button>
+          </div>
+          {recentlyViewedProducts.length === 0 ? (
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
+              Os produtos que abrires vão aparecer aqui automaticamente.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              {recentlyViewedProducts.map((product) => (
+                <HomeProductCard
+                  key={`recent-${product.id}`}
+                  product={product}
+                  isStoreActive={isStoreActive}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 4. Faixa de benefícios compacta */}
       <div
@@ -517,13 +646,13 @@ export const HomePage: React.FC = () => {
                 key={`home-skeleton-${idx}`}
                 className="flex flex-col overflow-hidden rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-[var(--shadow-card)] animate-pulse"
               >
-                <div className="h-44 sm:h-52 w-full bg-[var(--bg-subtle)]" />
+                <div className="aspect-square w-full bg-[var(--bg-subtle)]" />
                 <div className="p-2.5 sm:p-3.5 space-y-2.5">
                   <div className="h-3.5 w-4/5 rounded bg-[#E7E5E0]" />
                   <div className="h-3.5 w-3/5 rounded bg-[var(--bg-subtle)]" />
-                  <div className="pt-1 flex items-center justify-between gap-2">
-                    <div className="h-5 w-16 rounded bg-[#E7E5E0]" />
-                    <div className="h-10 w-11 rounded-xl bg-[#FFEDD5]" />
+                  <div className="pt-1 space-y-2">
+                    <div className="h-5 w-24 rounded bg-[#E7E5E0]" />
+                    <div className="h-10 w-full rounded-xl bg-[#FFEDD5]" />
                   </div>
                 </div>
               </div>
